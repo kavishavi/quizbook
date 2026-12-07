@@ -61,10 +61,12 @@
     { id: 'hinglish-wordle', name: 'Hinglish Wordle', play: 'https://kavishavi.github.io/hinglishwordle/' }
   ];
   function fmtDay(d) { return d.toLocaleDateString('en-CA'); }
+  /* One shared 'today' for everyone: the Quizbook day is the India-time date. */
+  function netToday() { return new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' }); }
   function parseDay(s) { var p = s.split('-'); return new Date(+p[0], +p[1] - 1, +p[2]); }
   var qs = new URLSearchParams(location.search);
-  var day = qs.get('day') && /^\d{4}-\d{2}-\d{2}$/.test(qs.get('day')) ? qs.get('day') : fmtDay(new Date());
-  var today = fmtDay(new Date());
+  var day = qs.get('day') && /^\d{4}-\d{2}-\d{2}$/.test(qs.get('day')) ? qs.get('day') : netToday();
+  var today = netToday();
   var label = document.getElementById('dayLabel');
   var d = parseDay(day);
   label.textContent = day === today ? 'Today (' + d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) + ')'
