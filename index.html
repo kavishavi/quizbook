@@ -92,7 +92,8 @@
       blurb: 'A daily quiz on AI, in English.', live: true, h: 820,
       num: function (ds) { return Math.round((pd(ds) - pd('2026-11-10')) / 864e5) + 1; } },
     { id: 'metallurgy-quiz', name: 'Daily Metallurgy Quiz', play: 'https://kavishavi.github.io/metallurgy-quiz/',
-      blurb: 'A daily quiz on metals and materials.', live: false }
+      blurb: 'A daily quiz on metals and materials.', live: true, h: 820,
+      num: function (ds) { return Math.round((pd(ds) - pd('2026-11-21')) / 864e5) + 1; } }
   ];
   function localDateStr(dt) {
     return dt.getFullYear() + '-' + String(dt.getMonth() + 1).padStart(2, '0') + '-' + String(dt.getDate()).padStart(2, '0');
