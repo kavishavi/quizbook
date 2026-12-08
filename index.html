@@ -4,40 +4,53 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Quizbook - Learning Network</title>
-<meta name="description" content="Quizbook: a learning network. Daily quiz scores post here automatically when players finish.">
+<meta name="description" content="Quizbook: a learning network. Play today's quiz right here; scores post as comments automatically when players finish.">
 <!-- GoatCounter: privacy-friendly aggregate analytics (no cookies, no personal data) -->
 <script data-goatcounter="https://kavishavi.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 <style>
-  :root { --ink:#1a1a2e; --muted:#6b7280; --line:#e2e8f0; --accent:#538d4e; }
+  :root { --ink:#1a1a2e; --muted:#6b7280; --line:#e2e8f0; --accent:#538d4e; --bg:#f0f2f5; }
   * { box-sizing:border-box; }
-  body { margin:0; background:#f6f7f8; color:var(--ink); font:16px -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif; }
-  header { background:#fff; border-bottom:1px solid var(--line); padding:16px; text-align:center; }
-  header h1 { margin:0; font-size:24px; letter-spacing:.3px; }
-  header p { margin:4px 0 0; color:var(--muted); font-size:13px; }
-  main { max-width:560px; margin:0 auto; padding:16px; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:16px -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif; }
+  header { background:#fff; border-bottom:1px solid var(--line); padding:14px 16px; text-align:center; position:sticky; top:0; z-index:10; }
+  header h1 { margin:0; font-size:22px; letter-spacing:.3px; }
+  header p { margin:2px 0 0; color:var(--muted); font-size:12px; }
+  main { max-width:620px; margin:0 auto; padding:16px 12px 32px; }
   .daynav { display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; }
   .daynav a { color:var(--accent); text-decoration:none; font-weight:600; font-size:14px; padding:6px 10px; border:1px solid var(--line); border-radius:999px; background:#fff; }
   .daynav span { font-weight:700; font-size:15px; }
-  .quizsec { margin-bottom:20px; }
-  .quizsec h2 { font-size:16px; margin:0 0 8px; display:flex; justify-content:space-between; align-items:baseline; }
-  .quizsec h2 a { font-size:12px; font-weight:600; color:var(--accent); text-decoration:none; }
-  .card { background:#fff; border:1px solid var(--line); border-radius:12px; padding:12px 14px; margin-bottom:8px; box-shadow:0 1px 3px rgba(15,23,42,.06); }
-  .card .top { display:flex; justify-content:space-between; align-items:baseline; }
-  .card .name { font-weight:700; }
-  .card .score { font-weight:700; color:var(--accent); }
-  .card pre { margin:8px 0 0; font-size:18px; line-height:1.35; white-space:pre-wrap; }
-  .card .meta { color:var(--muted); font-size:12px; margin-top:6px; }
-  .empty { background:#fff; border:1px dashed var(--line); border-radius:12px; padding:16px; text-align:center; color:var(--muted); font-size:14px; }
-  .empty a { color:var(--accent); font-weight:600; text-decoration:none; }
-  footer { text-align:center; color:var(--muted); font-size:12px; padding:20px 16px 32px; }
-  footer a { color:var(--accent); text-decoration:none; font-weight:600; }
+  .post { background:#fff; border:1px solid var(--line); border-radius:12px; margin-bottom:16px; box-shadow:0 1px 3px rgba(15,23,42,.08); overflow:hidden; }
+  .post-head { display:flex; align-items:center; gap:10px; padding:12px 14px 8px; }
+  .avatar { width:40px; height:40px; border-radius:50%; background:var(--accent); color:#fff; font-weight:700; font-size:18px; display:flex; align-items:center; justify-content:center; flex:none; }
+  .post-head .who { font-weight:700; font-size:15px; line-height:1.2; }
+  .post-head .when { color:var(--muted); font-size:12px; margin-top:2px; }
+  .post-text { padding:0 14px 10px; font-size:14px; color:var(--ink); }
+  .gamewrap { border-top:1px solid var(--line); border-bottom:1px solid var(--line); background:#fff; }
+  .gamewrap iframe { display:block; width:100%; height:840px; border:0; }
+  .comments-toggle { width:100%; text-align:left; background:none; border:0; border-top:1px solid var(--line); padding:11px 14px; font:600 14px -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif; color:var(--muted); cursor:pointer; }
+  .comments-toggle:hover { background:#f8fafc; }
+  .comments { display:none; border-top:1px solid var(--line); background:#fafbfc; padding:10px 14px 12px; }
+  .comments.open { display:block; }
+  .comment { display:flex; gap:8px; margin-bottom:10px; }
+  .comment .avatar { width:32px; height:32px; font-size:14px; background:#94a3b8; }
+  .bubble { background:#fff; border:1px solid var(--line); border-radius:12px; padding:8px 10px; flex:1; min-width:0; }
+  .bubble .ctop { display:flex; justify-content:space-between; align-items:baseline; gap:8px; }
+  .bubble .cname { font-weight:700; font-size:13px; }
+  .bubble .cscore { font-weight:700; font-size:13px; color:var(--accent); white-space:nowrap; }
+  .bubble pre { margin:6px 0 0; font-size:15px; line-height:1.3; white-space:pre-wrap; word-break:break-all; }
+  .bubble .cmeta { color:var(--muted); font-size:11px; margin-top:4px; }
+  .empty { color:var(--muted); font-size:13px; padding:4px 0; }
   .note { color:var(--muted); font-size:12px; text-align:center; margin:4px 0 16px; }
+  footer { text-align:center; color:var(--muted); font-size:12px; padding:0 16px 8px; }
+  footer a { color:var(--accent); text-decoration:none; font-weight:600; }
+  @media (max-width:480px) {
+    .gamewrap iframe { height:820px; }
+  }
 </style>
 </head>
 <body>
 <header>
   <h1>Quizbook</h1>
-  <p>A learning network - scores post automatically when a player finishes. Only a display name and score are shown.</p>
+  <p>A learning network - play here, and scores post as comments automatically. Only a display name and score are shown.</p>
 </header>
 <main>
   <div class="daynav">
@@ -45,12 +58,11 @@
     <span id="dayLabel">Today</span>
     <a id="nextDay" href="#">Next day &rarr;</a>
   </div>
-  <div id="feed" class="quizsec">Loading...</div>
-  <p class="note">Scores appear here on their own after each game - no sharing step needed.</p>
+  <div id="feed">Loading...</div>
+  <p class="note">Scores appear as comments on their own after each game - no sharing step needed.</p>
 </main>
 <footer>
-  <a href="https://kavishavi.github.io/quizzes/">All quizzes</a> &middot;
-  <a href="https://kavishavi.github.io/hinglishwordle/">Play Hinglish Wordle</a>
+  <a href="https://kavishavi.github.io/quizzes/">All quizzes</a>
 </footer>
 <script>
 (function () {
@@ -58,7 +70,8 @@
   var SUPA_URL = 'https://ecsntqmhuhrlpmmfhpri.supabase.co';
   var SUPA_KEY = 'sb_publishable_BE-5hN_mSXtjtiSOJi7b4A_UOlwJAsK';
   var QUIZZES = [
-    { id: 'hinglish-wordle', name: 'Hinglish Wordle', play: 'https://kavishavi.github.io/hinglishwordle/' }
+    { id: 'hinglish-wordle', name: 'Hinglish Wordle', play: 'https://kavishavi.github.io/hinglishwordle/',
+      blurb: 'Guess today\u2019s Hinglish word in 6 tries.' }
   ];
   function fmtDay(d) { return d.toLocaleDateString('en-CA'); }
   /* One shared 'today' for everyone: the Quizbook day is the India-time date. */
@@ -67,62 +80,117 @@
   var qs = new URLSearchParams(location.search);
   var day = qs.get('day') && /^\d{4}-\d{2}-\d{2}$/.test(qs.get('day')) ? qs.get('day') : netToday();
   var today = netToday();
-  var label = document.getElementById('dayLabel');
+  var isToday = day === today;
   var d = parseDay(day);
-  label.textContent = day === today ? 'Today (' + d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) + ')'
-                                    : d.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
+  document.getElementById('dayLabel').textContent =
+    isToday ? 'Today (' + d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) + ')'
+            : d.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
   var prev = new Date(d); prev.setDate(prev.getDate() - 1);
   var next = new Date(d); next.setDate(next.getDate() + 1);
   document.getElementById('prevDay').href = '?day=' + fmtDay(prev);
   var nextA = document.getElementById('nextDay');
   if (fmtDay(next) > today) { nextA.style.visibility = 'hidden'; } else { nextA.href = '?day=' + fmtDay(next); }
   function esc(s) { var el = document.createElement('span'); el.textContent = s; return el.innerHTML; }
-  function load() {
+  function initial(name) { return esc((name || '?').trim().charAt(0).toUpperCase() || '?'); }
+
+  function commentEl(row) {
+    var c = document.createElement('div');
+    c.className = 'comment';
+    var grid = esc(row.grid || '');
+    c.innerHTML =
+      '<div class="avatar">' + initial(row.name) + '</div>' +
+      '<div class="bubble">' +
+        '<div class="ctop"><span class="cname">' + esc(row.name) + '</span>' +
+        '<span class="cscore">' + esc(row.result) + (row.puzzle ? ' &middot; #' + row.puzzle : '') + '</span></div>' +
+        (grid ? '<pre>' + grid + '</pre>' : '') +
+        '<div class="cmeta">' + new Date(row.created_at).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }) + '</div>' +
+      '</div>';
+    return c;
+  }
+
+  function buildPost(qz) {
+    var post = document.createElement('section');
+    post.className = 'post';
+    var headHtml =
+      '<div class="post-head">' +
+        '<div class="avatar">' + esc(qz.name.charAt(0)) + '</div>' +
+        '<div><div class="who">' + esc(qz.name) + '</div>' +
+        '<div class="when">' + (isToday ? 'Today\u2019s quiz' : 'Quiz for ' + d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })) + '</div></div>' +
+      '</div>' +
+      '<div class="post-text">' + esc(qz.blurb) + '</div>';
+    post.innerHTML = headHtml;
+    if (isToday) {
+      var wrap = document.createElement('div');
+      wrap.className = 'gamewrap';
+      var ifr = document.createElement('iframe');
+      ifr.src = qz.play;
+      ifr.title = qz.name;
+      ifr.setAttribute('loading', 'eager');
+      wrap.appendChild(ifr);
+      post.appendChild(wrap);
+    } else {
+      var back = document.createElement('div');
+      back.className = 'post-text';
+      back.innerHTML = 'This day\u2019s game has passed. <a href="?day=' + today + '" style="color:var(--accent);font-weight:600;">Play today\u2019s quiz</a>';
+      post.appendChild(back);
+    }
+    var toggle = document.createElement('button');
+    toggle.type = 'button';
+    toggle.className = 'comments-toggle';
+    toggle.textContent = 'Results (\u2026)';
+    var box = document.createElement('div');
+    box.className = 'comments';
+    toggle.onclick = function () {
+      var open = box.classList.toggle('open');
+      toggle.textContent = (open ? 'Hide results' : 'Results') + ' (' + toggle.dataset.n + ')';
+    };
+    post.appendChild(toggle);
+    post.appendChild(box);
+    return { post: post, toggle: toggle, box: box };
+  }
+
+  var posts = [];
+  function buildFeed() {
     var feed = document.getElementById('feed');
     feed.innerHTML = '';
     QUIZZES.forEach(function (qz) {
-      var sec = document.createElement('div');
-      sec.className = 'quizsec';
-      var h = document.createElement('h2');
-      h.appendChild(document.createTextNode(qz.name));
-      var play = document.createElement('a');
-      play.href = qz.play; play.textContent = 'Play \u2192';
-      h.appendChild(play);
-      sec.appendChild(h);
-      var body = document.createElement('div');
-      body.textContent = 'Loading...';
-      sec.appendChild(body);
-      feed.appendChild(sec);
+      var ui = buildPost(qz);
+      feed.appendChild(ui.post);
+      posts.push({ qz: qz, ui: ui });
+    });
+  }
+  /* Refresh comments only: rebuilding the post would reload the game iframe mid-play. */
+  function refreshComments() {
+    posts.forEach(function (p) {
+      var qz = p.qz, ui = p.ui;
       fetch(SUPA_URL + '/rest/v1/results?quiz=eq.' + encodeURIComponent(qz.id) +
             '&day=eq.' + day + '&order=created_at.asc&select=name,result,grid,puzzle,created_at',
             { headers: { 'apikey': SUPA_KEY, 'Authorization': 'Bearer ' + SUPA_KEY } })
         .then(function (r) { return r.ok ? r.json() : []; })
         .then(function (rows) {
-          body.innerHTML = '';
+          ui.toggle.dataset.n = rows.length;
+          if (!ui.box.classList.contains('open')) ui.toggle.textContent = 'Results (' + rows.length + ')';
+          else ui.toggle.textContent = 'Hide results (' + rows.length + ')';
+          ui.box.innerHTML = '';
           if (!rows.length) {
             var em = document.createElement('div');
             em.className = 'empty';
-            em.innerHTML = 'No scores yet for this day. <a href="' + qz.play + '">Play ' + esc(qz.name) + '</a>';
-            body.appendChild(em);
+            em.textContent = 'No scores yet for this day - finish the quiz above and yours posts here automatically.';
+            ui.box.appendChild(em);
             return;
           }
-          rows.forEach(function (row) {
-            var c = document.createElement('div');
-            c.className = 'card';
-            var grid = esc(row.grid).replace(/\n/g, '<br>');
-            c.innerHTML =
-              '<div class="top"><span class="name">' + esc(row.name) + '</span>' +
-              '<span class="score">' + esc(row.result) + (row.puzzle ? ' &middot; #' + row.puzzle : '') + '</span></div>' +
-              '<pre>' + grid + '</pre>' +
-              '<div class="meta">' + new Date(row.created_at).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }) + '</div>';
-            body.appendChild(c);
-          });
+          rows.forEach(function (row) { ui.box.appendChild(commentEl(row)); });
         })
-        .catch(function () { body.textContent = 'Could not load scores.'; });
+        .catch(function () {
+          ui.toggle.dataset.n = 0;
+          ui.toggle.textContent = 'Results (0)';
+          ui.box.innerHTML = '<div class="empty">Could not load scores.</div>';
+        });
     });
   }
-  load();
-  setInterval(load, 60000);
+  buildFeed();
+  refreshComments();
+  setInterval(refreshComments, 60000);
 })();
 </script>
 </body>
