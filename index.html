@@ -18,12 +18,17 @@
   .daynav { display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; }
   .daynav a { color:var(--accent); text-decoration:none; font-weight:600; font-size:14px; padding:6px 10px; border:1px solid var(--line); border-radius:999px; background:#fff; }
   .daynav span { font-weight:700; font-size:15px; }
-  .post { background:#fff; border:1px solid var(--line); border-radius:12px; margin-bottom:16px; box-shadow:0 1px 3px rgba(15,23,42,.08); overflow:hidden; }
+  .quizbar { display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin-bottom:12px; scroll-margin-top:80px; }
+  .quizbar .qblabel { font-weight:700; font-size:13px; color:var(--muted); margin-right:2px; }
+  .quizbar a { color:var(--accent); text-decoration:none; font-weight:600; font-size:13px; padding:5px 10px; border:1px solid var(--line); border-radius:999px; background:#fff; }
+  .quizbar a.soon { color:var(--muted); }
+  .post { background:#fff; border:1px solid var(--line); border-radius:12px; margin-bottom:16px; box-shadow:0 1px 3px rgba(15,23,42,.08); overflow:hidden; scroll-margin-top:80px; }
   .post-head { display:flex; align-items:center; gap:10px; padding:12px 14px 8px; }
   .avatar { width:40px; height:40px; border-radius:50%; background:var(--accent); color:#fff; font-weight:700; font-size:18px; display:flex; align-items:center; justify-content:center; flex:none; }
   .post-head .who { font-weight:700; font-size:15px; line-height:1.2; }
   .post-head .when { color:var(--muted); font-size:12px; margin-top:2px; }
   .post-text { padding:0 14px 10px; font-size:14px; color:var(--ink); }
+  .soon-note { padding:0 14px 12px; font-size:13px; color:var(--muted); }
   .gamewrap { border-top:1px solid var(--line); border-bottom:1px solid var(--line); background:#fff; }
   .gamewrap iframe { display:block; width:100%; height:840px; border:0; }
   .comments-toggle { width:100%; text-align:left; background:none; border:0; border-top:1px solid var(--line); padding:11px 14px; font:600 14px -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif; color:var(--muted); cursor:pointer; }
@@ -54,44 +59,72 @@
 </header>
 <main>
   <div class="daynav">
-    <a id="prevDay" href="#">&larr; Previous day</a>
+    <a id="prevDay" href="#">&larr; Previous puzzle</a>
     <span id="dayLabel">Today</span>
-    <a id="nextDay" href="#">Next day &rarr;</a>
+    <a id="nextDay" href="#">Next puzzle &rarr;</a>
   </div>
+  <div class="quizbar" id="quizbar"></div>
   <div id="feed">Loading...</div>
   <p class="note">Scores appear as comments on their own after each game - no sharing step needed.</p>
 </main>
 <footer>
-  <a href="https://kavishavi.github.io/quizzes/">All quizzes</a>
+  <a href="#quizbar">All quizzes</a>
 </footer>
 <script>
 (function () {
   'use strict';
   var SUPA_URL = 'https://ecsntqmhuhrlpmmfhpri.supabase.co';
   var SUPA_KEY = 'sb_publishable_BE-5hN_mSXtjtiSOJi7b4A_UOlwJAsK';
+  function pd(ds) { var p = ds.split('-'); return new Date(+p[0], +p[1] - 1, +p[2]); }
+  /* Each quiz numbers its daily puzzle its own way, from the player's local
+     date - the same number the embedded game is serving right now. */
   var QUIZZES = [
     { id: 'hinglish-wordle', name: 'Hinglish Wordle', play: 'https://kavishavi.github.io/hinglishwordle/',
-      blurb: 'Guess today\u2019s Hinglish word in 6 tries.' }
+      blurb: 'Guess today\u2019s Hinglish word in 6 tries.', live: true, h: 840,
+      num: function (ds) { return Math.round((pd(ds) - new Date(2021, 6, 6)) / 864e5) - 266; } },
+    { id: 'word-matrix', name: '3x3 Word Matrix', play: 'https://kavishavi.github.io/wordmatrix/',
+      blurb: 'Swap letters to find the three hidden three-letter words.', live: true, h: 660,
+      num: function (ds) { return Math.round((pd(ds) - pd('2026-11-14')) / 864e5) + 1; } },
+    { id: 'kavita-quiz', name: '\u0926\u0948\u0928\u093f\u0915 \u0915\u0935\u093f\u0924\u093e \u0915\u094d\u0935\u093f\u091c\u093c', play: 'https://kavishavi.github.io/kavita-quiz/',
+      blurb: '\u0906\u091c \u0915\u0940 \u0915\u0935\u093f\u0924\u093e \u092a\u0930 \u0930\u094b\u091c\u093c \u0915\u093e \u0915\u094d\u0935\u093f\u091c\u093c\u0964', live: false },
+    { id: 'ai-quiz', name: 'Daily AI Quiz', play: 'https://kavishavi.github.io/ai-quiz/',
+      blurb: 'A daily quiz on AI, in English.', live: false },
+    { id: 'metallurgy-quiz', name: 'Daily Metallurgy Quiz', play: 'https://kavishavi.github.io/metallurgy-quiz/',
+      blurb: 'A daily quiz on metals and materials.', live: false }
   ];
-  function fmtDay(d) { return d.toLocaleDateString('en-CA'); }
-  /* One shared 'today' for everyone: the Quizbook day is the India-time date. */
-  function netToday() { return new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' }); }
-  function parseDay(s) { var p = s.split('-'); return new Date(+p[0], +p[1] - 1, +p[2]); }
+  function localDateStr(dt) {
+    return dt.getFullYear() + '-' + String(dt.getMonth() + 1).padStart(2, '0') + '-' + String(dt.getDate()).padStart(2, '0');
+  }
+  function shiftDate(ds, k) { var d = pd(ds); d.setDate(d.getDate() + k); return localDateStr(d); }
+  /* One post per puzzle: ?off=0 is the puzzle the game serves now, 1 the one before. */
   var qs = new URLSearchParams(location.search);
-  var day = qs.get('day') && /^\d{4}-\d{2}-\d{2}$/.test(qs.get('day')) ? qs.get('day') : netToday();
-  var today = netToday();
-  var isToday = day === today;
-  var d = parseDay(day);
+  var off = Math.max(0, parseInt(qs.get('off') || '0', 10) || 0);
+  var todayDs = localDateStr(new Date());
+  var viewDs = shiftDate(todayDs, -off);
+  var isCurrent = off === 0;
+  var vd = pd(viewDs);
   document.getElementById('dayLabel').textContent =
-    isToday ? 'Today (' + d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) + ')'
-            : d.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
-  var prev = new Date(d); prev.setDate(prev.getDate() - 1);
-  var next = new Date(d); next.setDate(next.getDate() + 1);
-  document.getElementById('prevDay').href = '?day=' + fmtDay(prev);
+    isCurrent ? 'Today (' + vd.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) + ')'
+              : vd.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
+  document.getElementById('prevDay').href = '?off=' + (off + 1);
   var nextA = document.getElementById('nextDay');
-  if (fmtDay(next) > today) { nextA.style.visibility = 'hidden'; } else { nextA.href = '?day=' + fmtDay(next); }
+  if (isCurrent) { nextA.style.visibility = 'hidden'; } else { nextA.href = off === 1 ? './' : '?off=' + (off - 1); }
   function esc(s) { var el = document.createElement('span'); el.textContent = s; return el.innerHTML; }
   function initial(name) { return esc((name || '?').trim().charAt(0).toUpperCase() || '?'); }
+
+  /* All-quizzes bar: in-page navigation only, nobody leaves Quizbook. */
+  var quizbar = document.getElementById('quizbar');
+  var lbl = document.createElement('span');
+  lbl.className = 'qblabel';
+  lbl.textContent = 'All quizzes:';
+  quizbar.appendChild(lbl);
+  QUIZZES.forEach(function (qz) {
+    var c = document.createElement('a');
+    c.href = '#post-' + qz.id;
+    c.textContent = qz.name;
+    if (!qz.live) c.className = 'soon';
+    quizbar.appendChild(c);
+  });
 
   function commentEl(row) {
     var c = document.createElement('div');
@@ -101,37 +134,48 @@
       '<div class="avatar">' + initial(row.name) + '</div>' +
       '<div class="bubble">' +
         '<div class="ctop"><span class="cname">' + esc(row.name) + '</span>' +
-        '<span class="cscore">' + esc(row.result) + (row.puzzle ? ' &middot; #' + row.puzzle : '') + '</span></div>' +
+        '<span class="cscore">' + esc(row.result) + '</span></div>' +
         (grid ? '<pre>' + grid + '</pre>' : '') +
         '<div class="cmeta">' + new Date(row.created_at).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }) + '</div>' +
       '</div>';
     return c;
   }
 
-  function buildPost(qz) {
+  function buildPost(qz, puzzleNo) {
     var post = document.createElement('section');
     post.className = 'post';
+    post.id = 'post-' + qz.id;
+    var when = qz.live
+      ? (isCurrent ? 'Today\u2019s quiz \u00b7 #' + puzzleNo
+                   : 'Puzzle #' + puzzleNo + ' \u00b7 ' + vd.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }))
+      : (isCurrent ? 'Today\u2019s quiz' : 'Quiz for ' + vd.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }));
     var headHtml =
       '<div class="post-head">' +
         '<div class="avatar">' + esc(qz.name.charAt(0)) + '</div>' +
         '<div><div class="who">' + esc(qz.name) + '</div>' +
-        '<div class="when">' + (isToday ? 'Today\u2019s quiz' : 'Quiz for ' + d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })) + '</div></div>' +
+        '<div class="when">' + esc(when) + '</div></div>' +
       '</div>' +
       '<div class="post-text">' + esc(qz.blurb) + '</div>';
     post.innerHTML = headHtml;
-    if (isToday) {
+    if (isCurrent && qz.live) {
       var wrap = document.createElement('div');
       wrap.className = 'gamewrap';
       var ifr = document.createElement('iframe');
       ifr.src = qz.play;
       ifr.title = qz.name;
-      ifr.setAttribute('loading', 'eager');
+      ifr.style.height = (qz.h || 840) + 'px';
+      ifr.setAttribute('loading', 'lazy');
       wrap.appendChild(ifr);
       post.appendChild(wrap);
+    } else if (isCurrent && !qz.live) {
+      var soon = document.createElement('div');
+      soon.className = 'soon-note';
+      soon.textContent = 'Coming soon to Quizbook - you will play it right here.';
+      post.appendChild(soon);
     } else {
       var back = document.createElement('div');
       back.className = 'post-text';
-      back.innerHTML = 'This day\u2019s game has passed. <a href="?day=' + today + '" style="color:var(--accent);font-weight:600;">Play today\u2019s quiz</a>';
+      back.innerHTML = 'This puzzle has passed. <a href="./" style="color:var(--accent);font-weight:600;">Play today\u2019s quiz</a>';
       post.appendChild(back);
     }
     var toggle = document.createElement('button');
@@ -150,21 +194,31 @@
   }
 
   var posts = [];
+  var postsById = {};
   function buildFeed() {
     var feed = document.getElementById('feed');
     feed.innerHTML = '';
     QUIZZES.forEach(function (qz) {
-      var ui = buildPost(qz);
+      var puzzleNo = qz.live ? qz.num(viewDs) : null;
+      var ui = buildPost(qz, puzzleNo);
       feed.appendChild(ui.post);
-      posts.push({ qz: qz, ui: ui });
+      posts.push({ qz: qz, ui: ui, puzzle: puzzleNo });
+      postsById[qz.id] = { qz: qz, ui: ui, puzzle: puzzleNo };
     });
   }
-  /* Refresh comments only: rebuilding the post would reload the game iframe mid-play. */
+  /* Refresh comments only: rebuilding the post would reload the game iframe mid-play.
+     Comments are exactly the results for this post's puzzle. */
   function refreshComments() {
     posts.forEach(function (p) {
       var qz = p.qz, ui = p.ui;
+      if (!qz.live) {
+        ui.toggle.dataset.n = 0;
+        ui.toggle.textContent = 'Results (0)';
+        ui.box.innerHTML = '<div class="empty">Scores will appear here once this quiz joins Quizbook.</div>';
+        return;
+      }
       fetch(SUPA_URL + '/rest/v1/results?quiz=eq.' + encodeURIComponent(qz.id) +
-            '&day=eq.' + day + '&order=created_at.asc&select=name,result,grid,puzzle,created_at',
+            '&puzzle=eq.' + p.puzzle + '&order=created_at.asc&select=name,result,grid,created_at',
             { headers: { 'apikey': SUPA_KEY, 'Authorization': 'Bearer ' + SUPA_KEY } })
         .then(function (r) { return r.ok ? r.json() : []; })
         .then(function (rows) {
@@ -175,7 +229,7 @@
           if (!rows.length) {
             var em = document.createElement('div');
             em.className = 'empty';
-            em.textContent = 'No scores yet for this day - finish the quiz above and yours posts here automatically.';
+            em.textContent = 'No scores yet for this puzzle - finish the quiz above and yours posts here automatically.';
             ui.box.appendChild(em);
             return;
           }
@@ -188,9 +242,36 @@
         });
     });
   }
+
+  function goTo(hash) {
+    if (!isCurrent) { location.href = './' + hash; return; }
+    var el = document.getElementById(hash.slice(1));
+    if (el) el.scrollIntoView({ block: 'start' });
+  }
+  /* Embedded quizzes never navigate their frame: they message this page,
+     which moves within Quizbook instead. */
+  window.addEventListener('message', function (e) {
+    if (e.origin !== 'https://kavishavi.github.io') return;
+    var m = e.data;
+    if (!m || m.qb !== 1) return;
+    if (m.nav === 'quizzes') { goTo('#quizbar'); }
+    else if (m.nav === 'quiz' && m.id && postsById[m.id]) { goTo('#post-' + m.id); }
+    else if (m.nav === 'results' && m.id && postsById[m.id]) {
+      var p = postsById[m.id];
+      if (isCurrent && !p.ui.box.classList.contains('open')) p.ui.toggle.click();
+      goTo('#post-' + m.id);
+    }
+  });
+
   buildFeed();
   refreshComments();
   setInterval(refreshComments, 60000);
+  if (location.hash && document.getElementById(location.hash.slice(1))) {
+    setTimeout(function () {
+      var el = document.getElementById(location.hash.slice(1));
+      if (el) el.scrollIntoView({ block: 'start' });
+    }, 300);
+  }
 })();
 </script>
 </body>
