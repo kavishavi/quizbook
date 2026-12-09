@@ -37,7 +37,8 @@
   .comments-toggle { width:100%; text-align:left; background:none; border:0; border-top:1px solid var(--line); padding:11px 14px; font:600 14px -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif; color:var(--muted); cursor:pointer; }
   .comments-toggle:hover { background:#f8fafc; }
   .post-head.clickable { cursor:pointer; }
-  .collapse-btn { margin-left:auto; border:1px solid var(--line); background:#fff; color:var(--muted); border-radius:999px; font-size:13px; font-weight:700; padding:4px 11px; cursor:pointer; font-family:inherit; }
+  .res-count { margin-left:auto; color:var(--muted); font-size:12px; font-weight:700; white-space:nowrap; }
+  .collapse-btn { margin-left:8px; border:1px solid var(--line); background:#fff; color:var(--muted); border-radius:999px; font-size:13px; font-weight:700; padding:4px 11px; cursor:pointer; font-family:inherit; }
   .post.collapsed .post-text, .post.collapsed .gamewrap, .post.collapsed .soon-note, .post.collapsed .comments-toggle, .post.collapsed .comments { display:none !important; }
   .post.collapsed .post-head { padding-bottom:12px; }
   .comments { display:none; border-top:1px solid var(--line); background:#fafbfc; padding:10px 14px 12px; }
@@ -242,11 +243,15 @@
     cbtn.onclick = function () { setCollapsed(!post.classList.contains('collapsed')); };
     head.classList.add('clickable');
     head.onclick = function (e) { if (e.target === cbtn) return; cbtn.click(); };
+    var rc = document.createElement('span');
+    rc.className = 'res-count';
+    rc.textContent = 'Results (\u2026)';
+    head.appendChild(rc);
     head.appendChild(cbtn);
     var wasCollapsed = false;
     try { wasCollapsed = !!JSON.parse(localStorage.getItem('qb_collapsed') || '{}')[qz.id]; } catch (e) {}
     setCollapsed(wasCollapsed);
-    return { post: post, toggle: toggle, box: box, setCollapsed: setCollapsed };
+    return { post: post, toggle: toggle, box: box, setCollapsed: setCollapsed, count: rc };
   }
 
   var posts = [];
@@ -268,7 +273,7 @@
     posts.forEach(function (p) {
       var qz = p.qz, ui = p.ui;
       if (!qz.live) {
-        ui.toggle.dataset.n = 0;
+        ui.toggle.dataset.n = 0; ui.count.textContent = 'Results (' + 0 + ')';
         ui.toggle.textContent = 'Results (0)';
         ui.box.innerHTML = '<div class="empty">Scores will appear here once this quiz joins Quizbook.</div>';
         return;
@@ -278,7 +283,7 @@
             { cache: 'no-store', headers: { 'apikey': SUPA_KEY, 'Authorization': 'Bearer ' + SUPA_KEY } })
         .then(function (r) { return r.ok ? r.json() : []; })
         .then(function (rows) {
-          ui.toggle.dataset.n = rows.length;
+          ui.toggle.dataset.n = rows.length; ui.count.textContent = 'Results (' + rows.length + ')';
           if (!ui.box.classList.contains('open')) ui.toggle.textContent = 'Results (' + rows.length + ')';
           else ui.toggle.textContent = 'Hide results (' + rows.length + ')';
           ui.box.innerHTML = '';
@@ -292,7 +297,7 @@
           rows.forEach(function (row) { ui.box.appendChild(commentEl(row)); });
         })
         .catch(function () {
-          ui.toggle.dataset.n = 0;
+          ui.toggle.dataset.n = 0; ui.count.textContent = 'Results (' + 0 + ')';
           ui.toggle.textContent = 'Results (0)';
           ui.box.innerHTML = '<div class="empty">Could not load scores.</div>';
         });
