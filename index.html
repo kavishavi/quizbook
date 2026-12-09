@@ -22,6 +22,9 @@
   .quizbar .qblabel { font-weight:700; font-size:13px; color:var(--muted); margin-right:2px; }
   .quizbar a { color:var(--accent); text-decoration:none; font-weight:600; font-size:13px; padding:5px 10px; border:1px solid var(--line); border-radius:999px; background:#fff; }
   .quizbar a.soon { color:var(--muted); }
+  .qbtoggle { display:inline-flex; border:1px solid var(--line); border-radius:999px; background:#fff; padding:3px; gap:2px; }
+  .qbtoggle button { border:0; background:transparent; color:var(--muted); font-weight:700; font-size:14px; font-family:inherit; padding:7px 20px; border-radius:999px; cursor:pointer; }
+  .qbtoggle button.on { background:var(--accent); color:#fff; }
   .post { background:#fff; border:1px solid var(--line); border-radius:12px; margin-bottom:16px; box-shadow:0 1px 3px rgba(15,23,42,.08); overflow:hidden; scroll-margin-top:80px; }
   .post-head { display:flex; align-items:center; gap:10px; padding:12px 14px 8px; }
   .avatar { width:40px; height:40px; border-radius:50%; background:var(--accent); color:#fff; font-weight:700; font-size:18px; display:flex; align-items:center; justify-content:center; flex:none; }
@@ -123,143 +126,39 @@
   function esc(s) { var el = document.createElement('span'); el.textContent = s; return el.innerHTML; }
   function initial(name) { return esc((name || '?').trim().charAt(0).toUpperCase() || '?'); }
 
-  /* All-quizzes bar: in-page navigation only, nobody leaves Quizbook. */
+  /* Quizzes / Puzzles toggle: one set of posts is shown at a time. */
+  var QUIZ_IDS = { 'kavita-quiz': 1, 'ai-quiz': 1, 'metallurgy-quiz': 1 };
+  QUIZZES.forEach(function (qz) { qz.kind = QUIZ_IDS[qz.id] ? 'quizzes' : 'puzzles'; });
   var quizbar = document.getElementById('quizbar');
-  var lbl = document.createElement('span');
-  lbl.className = 'qblabel';
-  lbl.textContent = 'All quizzes:';
-  quizbar.appendChild(lbl);
-  QUIZZES.forEach(function (qz) {
-    var c = document.createElement('a');
-    c.href = '#post-' + qz.id;
-    c.textContent = qz.name;
-    if (!qz.live) c.className = 'soon';
-    quizbar.appendChild(c);
+  var tgl = document.createElement('div');
+  tgl.className = 'qbtoggle';
+  var tglBtns = {};
+  [['puzzles', 'Puzzles'], ['quizzes', 'Quizzes']].forEach(function (k) {
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = k[1];
+    b.onclick = function () { setView(k[0]); };
+    tglBtns[k[0]] = b;
+    tgl.appendChild(b);
   });
-
-  function commentEl(row) {
-    var c = document.createElement('div');
-    c.className = 'comment';
-    var grid = esc(row.grid || '');
-    c.innerHTML =
-      '<div class="avatar">' + initial(row.name) + '</div>' +
-      '<div class="bubble">' +
-        '<div class="ctop"><span class="cname">' + esc(row.name) + '</span>' +
-        '<span class="cscore">' + esc(row.result) + '</span></div>' +
-        (grid ? '<pre>' + grid + '</pre>' : '') +
-        '<div class="cmeta">' + new Date(row.created_at).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }) + '</div>' +
-      '</div>';
-    return c;
+  quizbar.appendChild(tgl);
+  var view = 'puzzles';
+  (function () {
+    var h = (location.hash || '').indexOf('#post-') === 0 ? location.hash.slice(6) : '';
+    var saved = null; try { saved = localStorage.getItem('qb_view'); } catch (e) {}
+    QUIZZES.forEach(function (qz) { if (qz.id === h) saved = qz.kind; });
+    if (saved === 'quizzes' || saved === 'puzzles') view = saved;
+  })();
+  function setView(k) {
+    view = k;
+    try { localStorage.setItem('qb_view', k); } catch (e) {}
+    Object.keys(tglBtns).forEach(function (n) { tglBtns[n].className = n === k ? 'on' : ''; });
+    (posts || []).forEach(function (p) { p.ui.post.style.display = p.qz.kind === k ? '' : 'none'; });
   }
 
-  function buildPost(qz, puzzleNo) {
-    var post = document.createElement('section');
-    post.className = 'post';
-    post.id = 'post-' + qz.id;
-    var when = qz.live
-      ? (isCurrent ? 'Today\u2019s quiz \u00b7 #' + puzzleNo
-                   : 'Puzzle #' + puzzleNo + ' \u00b7 ' + vd.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }))
-      : (isCurrent ? 'Today\u2019s quiz' : 'Quiz for ' + vd.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }));
-    var headHtml =
-      '<div class="post-head">' +
-        '<div class="avatar">' + esc(qz.name.charAt(0)) + '</div>' +
-        '<div><div class="who">' + esc(qz.name) + '</div>' +
-        '<div class="when">' + esc(when) + '</div></div>' +
-      '</div>' +
-      '<div class="post-text">' + esc(qz.blurb) + '</div>';
-    post.innerHTML = headHtml;
-    if (isCurrent && qz.live) {
-      var wrap = document.createElement('div');
-      wrap.className = 'gamewrap';
-      var ifr = document.createElement('iframe');
-      ifr.src = qz.play;
-      ifr.title = qz.name;
-      ifr.style.height = (qz.h || 840) + 'px';
-      ifr.setAttribute('loading', 'lazy');
-      wrap.appendChild(ifr);
-      post.appendChild(wrap);
-    } else if (isCurrent && !qz.live) {
-      var soon = document.createElement('div');
-      soon.className = 'soon-note';
-      soon.textContent = 'Coming soon to Quizbook - you will play it right here.';
-      post.appendChild(soon);
-    } else {
-      var back = document.createElement('div');
-      back.className = 'post-text';
-      back.innerHTML = 'This puzzle has passed. <a href="./" style="color:var(--accent);font-weight:600;">Play today\u2019s quiz</a>';
-      post.appendChild(back);
-    }
-    var toggle = document.createElement('button');
-    toggle.type = 'button';
-    toggle.className = 'comments-toggle';
-    toggle.textContent = 'Results (\u2026)';
-    var box = document.createElement('div');
-    box.className = 'comments';
-    toggle.onclick = function () {
-      var open = box.classList.toggle('open');
-      toggle.textContent = (open ? 'Hide results' : 'Results') + ' (' + toggle.dataset.n + ')';
-    };
-    post.appendChild(toggle);
-    post.appendChild(box);
-    return { post: post, toggle: toggle, box: box };
-  }
-
-  var posts = [];
-  var postsById = {};
-  function buildFeed() {
-    var feed = document.getElementById('feed');
-    feed.innerHTML = '';
-    QUIZZES.forEach(function (qz) {
-      var puzzleNo = qz.live ? qz.num(viewDs) : null;
-      var ui = buildPost(qz, puzzleNo);
-      feed.appendChild(ui.post);
-      posts.push({ qz: qz, ui: ui, puzzle: puzzleNo });
-      postsById[qz.id] = { qz: qz, ui: ui, puzzle: puzzleNo };
-    });
-  }
-  /* Refresh comments only: rebuilding the post would reload the game iframe mid-play.
-     Comments are exactly the results for this post's puzzle. */
-  function refreshComments() {
-    posts.forEach(function (p) {
-      var qz = p.qz, ui = p.ui;
-      if (!qz.live) {
-        ui.toggle.dataset.n = 0;
-        ui.toggle.textContent = 'Results (0)';
-        ui.box.innerHTML = '<div class="empty">Scores will appear here once this quiz joins Quizbook.</div>';
-        return;
-      }
-      fetch(SUPA_URL + '/rest/v1/results?quiz=eq.' + encodeURIComponent(qz.id) +
-            '&puzzle=eq.' + p.puzzle + '&order=created_at.asc&select=name,result,grid,created_at',
-            { cache: 'no-store', headers: { 'apikey': SUPA_KEY, 'Authorization': 'Bearer ' + SUPA_KEY } })
-        .then(function (r) { return r.ok ? r.json() : []; })
-        .then(function (rows) {
-          ui.toggle.dataset.n = rows.length;
-          if (!ui.box.classList.contains('open')) ui.toggle.textContent = 'Results (' + rows.length + ')';
-          else ui.toggle.textContent = 'Hide results (' + rows.length + ')';
-          ui.box.innerHTML = '';
-          if (!rows.length) {
-            var em = document.createElement('div');
-            em.className = 'empty';
-            em.textContent = 'No scores yet for this puzzle - finish the quiz above and yours posts here automatically.';
-            ui.box.appendChild(em);
-            return;
-          }
-          rows.forEach(function (row) { ui.box.appendChild(commentEl(row)); });
-        })
-        .catch(function () {
-          ui.toggle.dataset.n = 0;
-          ui.toggle.textContent = 'Results (0)';
-          ui.box.innerHTML = '<div class="empty">Could not load scores.</div>';
-        });
-    });
-  }
-
-  function goTo(hash) {
     if (!isCurrent) { location.href = './' + hash; return; }
-    var el = document.getElementById(hash.slice(1));
-    if (el) el.scrollIntoView({ block: 'start' });
-  }
-  /* Embedded quizzes never navigate their frame: they message this page,
+    if (hash.indexOf('#post-') === 0 && postsById[hash.slice(6)]) setView(postsById[hash.slice(6)].qz.kind);
+    var el  /* Embedded quizzes never navigate their frame: they message this page,
      which moves within Quizbook instead. */
   window.addEventListener('message', function (e) {
     if (e.origin !== 'https://kavishavi.github.io') return;
@@ -279,6 +178,7 @@
   });
 
   buildFeed();
+  setView(view);
   refreshComments();
   setInterval(refreshComments, 60000);
   document.addEventListener('visibilitychange', function () {
