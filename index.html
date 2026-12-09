@@ -93,16 +93,7 @@
       num: function (ds) { return Math.round((pd(ds) - pd('2026-11-10')) / 864e5) + 1; } },
     { id: 'metallurgy-quiz', name: 'Daily Metallurgy Quiz', play: 'https://kavishavi.github.io/metallurgy-quiz/',
       blurb: 'A daily quiz on metals and materials.', live: true, h: 820,
-      num: function (ds) { return Math.round((pd(ds) - pd('2026-11-21')) / 864e5) + 1; } },
-    /* Hindi word-formation games, hosted at tomanishp.github.io (not editable by us):
-       playable here, but scores cannot auto-post until that repo adds the Quizbook script.
-       Both grid sizes share one numbering: days since 2024-12-01, as the game shows. */
-    { id: 'hindi-matrix-3', name: '3x3 \u0939\u093f\u0928\u094d\u0926\u0940 \u0936\u092c\u094d\u0926 \u0930\u091a\u0928\u093e', play: 'https://tomanishp.github.io/hindimatrix/?q=3',
-      blurb: 'Swap letters to find three hidden Hindi words.', live: true, h: 520,
-      num: function (ds) { return Math.round((pd(ds) - pd('2024-12-01')) / 864e5); } },
-    { id: 'hindi-matrix-4', name: '4x4 \u0939\u093f\u0928\u094d\u0926\u0940 \u0936\u092c\u094d\u0926 \u0930\u091a\u0928\u093e', play: 'https://tomanishp.github.io/hindimatrix/?q=4',
-      blurb: 'Swap letters to find four hidden Hindi words.', live: true, h: 560,
-      num: function (ds) { return Math.round((pd(ds) - pd('2024-12-01')) / 864e5); } }
+      num: function (ds) { return Math.round((pd(ds) - pd('2026-11-21')) / 864e5) + 1; } }
   ];
   function localDateStr(dt) {
     return dt.getFullYear() + '-' + String(dt.getMonth() + 1).padStart(2, '0') + '-' + String(dt.getDate()).padStart(2, '0');
