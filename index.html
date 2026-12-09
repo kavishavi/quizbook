@@ -230,7 +230,7 @@
       }
       fetch(SUPA_URL + '/rest/v1/results?quiz=eq.' + encodeURIComponent(qz.id) +
             '&puzzle=eq.' + p.puzzle + '&order=created_at.asc&select=name,result,grid,created_at',
-            { headers: { 'apikey': SUPA_KEY, 'Authorization': 'Bearer ' + SUPA_KEY } })
+            { cache: 'no-store', headers: { 'apikey': SUPA_KEY, 'Authorization': 'Bearer ' + SUPA_KEY } })
         .then(function (r) { return r.ok ? r.json() : []; })
         .then(function (rows) {
           ui.toggle.dataset.n = rows.length;
@@ -267,7 +267,11 @@
     if (!m || m.qb !== 1) return;
     if (m.nav === 'quizzes') { goTo('#quizbar'); }
     else if (m.nav === 'quiz' && m.id && postsById[m.id]) { goTo('#post-' + m.id); }
+    else if (m.nav === 'refresh' && m.id && postsById[m.id]) {
+      refreshComments();
+    }
     else if (m.nav === 'results' && m.id && postsById[m.id]) {
+      refreshComments();
       var p = postsById[m.id];
       if (isCurrent && !p.ui.box.classList.contains('open')) p.ui.toggle.click();
       goTo('#post-' + m.id);
@@ -277,6 +281,9 @@
   buildFeed();
   refreshComments();
   setInterval(refreshComments, 60000);
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden) refreshComments();
+  });
   if (location.hash && document.getElementById(location.hash.slice(1))) {
     setTimeout(function () {
       var el = document.getElementById(location.hash.slice(1));
