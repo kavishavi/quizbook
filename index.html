@@ -211,6 +211,8 @@
       var wrap = document.createElement('div');
       wrap.className = 'gamewrap';
       ifr = document.createElement('iframe');
+      // The hub owns the results list. Hide only the embedded copy, not the post controls.
+      ifr.addEventListener('load', function () { useHubResults(ifr, qz.id); });
       ifr.src = qz.play;
       ifr.title = qz.name;
       ifr.style.height = (qz.h || 840) + 'px';
@@ -268,7 +270,7 @@
     var wasCollapsed = false;
     try { wasCollapsed = !!JSON.parse(localStorage.getItem('qb_collapsed') || '{}')[qz.id]; } catch (e) {}
     setCollapsed(wasCollapsed);
-    return { post: post, frame: ifr, toggle: toggle, box: box, setCollapsed: setCollapsed, count: rc };
+    return { post: post, toggle: toggle, box: box, setCollapsed: setCollapsed, count: rc };
   }
 
   var posts = [];
@@ -283,91 +285,63 @@
       var p = { qz: qz, ui: ui, puzzle: puzzleNo };
       posts.push(p);
       postsById[qz.id] = p;
-      if (ui.frame) watchPinnedResult(p);
     });
   }
-  /* The games highlight this device's own result in their pinned feed. Use
-     that rendered row (not a display name or device token on its own) to
-     dedupe today's expanded card. Archived cards have no game frame. */
-  function savedWordMatrixResult(p) {
-    if (p.qz.id !== 'word-matrix' || !isCurrent) return null;
-    try {
-      var day = localStorage.getItem('wm3_day');
-      if (day !== viewDs) return null;
-      var saved = JSON.parse(localStorage.getItem('qb_post_wm_' + day) || 'null');
-      return saved && saved.id != null ? String(saved.id) : null;
-    } catch (e) { return null; }
-  }
-  function pinnedOwnRows(p, savedId) {
-    if (!p.ui.frame || p.ui.post.classList.contains('collapsed')) return [];
-    try {
-      var d = p.ui.frame.contentDocument;
-      var list = d && d.querySelector('#qbFeedBox #qbFeedList');
-      if (!list || !list.getClientRects().length) return [];
-      return Array.prototype.filter.call(list.children, function (r) {
-        return (savedId !== null || r.style.backgroundColor === 'rgb(240, 247, 238)') && r.getClientRects().length;
+  function useHubResults(frame, gameId) {
+    if (frame.qbResultsCleanup) frame.qbResultsCleanup();
+    var d;
+    try { d = frame.contentDocument; } catch (e) { return; }
+    if (!d || !d.head) return;
+    function hideFeed(root) {
+      if (root.querySelector('#qbHubResultsOnly')) return;
+      var style = d.createElement('style');
+      style.id = 'qbHubResultsOnly';
+      style.textContent = '#qbFeedBox{display:none!important}';
+      root.appendChild(style);
+    }
+    hideFeed(d.head);
+    if (gameId === 'hinglish-wordle') {
+      // Wordle opens and replaces its stats UI inside nested open shadow roots.
+      var appObserver, documentObserver, watchedApp;
+      function hideWordleFeed() {
+        var app = d.querySelector('game-app');
+        var root = app && app.shadowRoot;
+        if (root !== watchedApp) {
+          if (appObserver) appObserver.disconnect();
+          watchedApp = root;
+          if (root) {
+            appObserver = new MutationObserver(hideWordleFeed);
+            appObserver.observe(root, { childList: true, subtree: true });
+          }
+        }
+        var stats = root && root.querySelector('game-stats');
+        if (stats && stats.shadowRoot) hideFeed(stats.shadowRoot);
+      }
+      documentObserver = new MutationObserver(hideWordleFeed);
+      documentObserver.observe(d.documentElement, { childList: true, subtree: true });
+      // When the custom elements upgrade, look again even if the document DOM is unchanged.
+      ['game-app', 'game-stats'].forEach(function (name) {
+        d.defaultView.customElements.whenDefined(name).then(hideWordleFeed);
       });
-    } catch (e) { return []; }
+      frame.qbResultsCleanup = function () {
+        documentObserver.disconnect();
+        if (appObserver) appObserver.disconnect();
+      };
+      hideWordleFeed();
+    }
   }
-  function duplicateRow(p, pin, savedId) {
-    var left = pin.children[0], right = pin.children[1];
-    if (!left || !right || left.children.length !== 2 || right.children.length !== 2) return null;
-    var matches = p.rows.filter(function (row) {
-      var label = left.children[0].textContent;
-      var marked = pin.style.backgroundColor === 'rgb(240, 247, 238)' && label === row.name + ' (you)';
-      // A saved post can belong to this browser even after its device token changes.
-      var savedMatch = savedId !== null && String(row.id) === savedId && label === row.name;
-      return (marked || savedMatch) &&
-        left.children[1].textContent === (row.grid || '') &&
-        right.children[0].textContent === row.result + ' \u00b7 #' + p.puzzle &&
-        right.children[1].textContent === new Date(row.created_at).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
-    });
-    return matches.length === 1 ? matches[0] : null;
-  }
-  function showComments(p) {
-    if (!p.rows) return;
-    var savedId = savedWordMatrixResult(p);
-    var hidden = pinnedOwnRows(p, savedId).map(function (pin) { return duplicateRow(p, pin, savedId); })
-      .filter(function (row) { return !!row; });
-    var rows = p.rows.filter(function (row) { return hidden.indexOf(row) === -1; });
-    var ui = p.ui;
-    if (p.renderedRows === p.rows && p.renderedCount === rows.length &&
-        rows.every(function (row, i) { return row === p.renderedVisible[i]; })) return;
-    p.renderedRows = p.rows; p.renderedCount = rows.length; p.renderedVisible = rows;
+  function showComments(ui, rows) {
     ui.toggle.dataset.n = rows.length; ui.count.textContent = 'Results (' + rows.length + ')';
     ui.toggle.textContent = (ui.box.classList.contains('open') ? 'Hide results' : 'Results') + ' (' + rows.length + ')';
     ui.box.innerHTML = '';
     if (!rows.length) {
       var em = document.createElement('div');
       em.className = 'empty';
-      em.textContent = hidden.length ? 'No other scores yet for this puzzle.' :
-        'No scores yet for this puzzle - finish the quiz above and yours posts here automatically.';
+      em.textContent = 'No scores yet for this puzzle - finish the quiz above and yours posts here automatically.';
       ui.box.appendChild(em);
       return;
     }
     rows.forEach(function (row) { ui.box.appendChild(commentEl(row)); });
-  }
-  function watchPinnedResult(p) {
-    var observer, pending = false;
-    function update() {
-      if (pending) return;
-      pending = true;
-      requestAnimationFrame(function () { pending = false; showComments(p); });
-    }
-    function watchFrame() {
-      if (observer) observer.disconnect();
-      try {
-        var d = p.ui.frame.contentDocument;
-        if (d && d.body) {
-          observer = new MutationObserver(update);
-          observer.observe(d.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'style', 'hidden'] });
-        }
-      } catch (e) {}
-      update();
-    }
-    p.ui.frame.addEventListener('load', watchFrame);
-    watchFrame();
-    new MutationObserver(update).observe(p.ui.post, { attributes: true, attributeFilter: ['class', 'style'] });
   }
   /* Refresh comments only: rebuilding the post would reload the game iframe mid-play.
      Comments are exactly the results for this post's puzzle. */
@@ -381,13 +355,11 @@
         return;
       }
       fetch(SUPA_URL + '/rest/v1/results?quiz=eq.' + encodeURIComponent(qz.id) +
-            '&puzzle=eq.' + p.puzzle + '&order=created_at.asc&select=name,result,grid,created_at' +
-            (isCurrent && qz.id === 'word-matrix' ? ',id' : ''),
+            '&puzzle=eq.' + p.puzzle + '&order=created_at.asc&select=name,result,grid,created_at',
             { cache: 'no-store', headers: { 'apikey': SUPA_KEY, 'Authorization': 'Bearer ' + SUPA_KEY } })
         .then(function (r) { return r.ok ? r.json() : []; })
-        .then(function (rows) { p.rows = rows; showComments(p); })
+        .then(function (rows) { showComments(ui, rows); })
         .catch(function () {
-          p.rows = null;
           ui.toggle.dataset.n = 0; ui.count.textContent = 'Results (' + 0 + ')';
           ui.toggle.textContent = 'Results (0)';
           ui.box.innerHTML = '<div class="empty">Could not load scores.</div>';
