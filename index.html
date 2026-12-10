@@ -55,6 +55,14 @@
   .note { color:var(--muted); font-size:12px; text-align:center; margin:4px 0 16px; }
   footer { text-align:center; color:var(--muted); font-size:12px; padding:0 16px 8px; }
   footer a { color:var(--accent); text-decoration:none; font-weight:600; }
+  /* An expanded card is one screen: the game fills the middle and scrolls inside
+     its iframe, the results pane sits below with its own scroll - both in view. */
+  .post:not(.collapsed) { display:flex; flex-direction:column; max-height:calc(100vh - 24px); max-height:calc(100dvh - 24px); }
+  .post:not(.collapsed) .post-head, .post:not(.collapsed) .post-text,
+  .post:not(.collapsed) .comments-toggle, .post:not(.collapsed) .soon-note { flex:none; }
+  .post:not(.collapsed) .gamewrap { flex:1 1 auto; min-height:200px; display:flex; }
+  .post:not(.collapsed) .gamewrap iframe { height:auto !important; flex:1 1 auto; }
+  .post:not(.collapsed) .comments.open { flex:0 1 auto; min-height:56px; max-height:32vh; overflow-y:auto; -webkit-overflow-scrolling:touch; overscroll-behavior:contain; }
   @media (max-width:480px) {
     .gamewrap iframe { height:820px; }
   }
@@ -218,7 +226,7 @@
     box.className = 'comments';
     toggle.onclick = function () {
       var open = box.classList.toggle('open');
-      toggle.textContent = (open ? 'Hide results' : 'Results') + ' (' + toggle.dataset.n + ')';
+      toggle.textContent = (open ? 'Hide results' : 'Results') + ' (' + (toggle.dataset.n || '\u2026') + ')';
     };
     post.appendChild(toggle);
     post.appendChild(box);
@@ -229,6 +237,8 @@
     cbtn.className = 'collapse-btn';
     function setCollapsed(c) {
       post.classList.toggle('collapsed', c);
+      /* Expanding a card opens its results pane too, so scores show next to the game. */
+      if (!c && !box.classList.contains('open')) toggle.click();
       cbtn.textContent = c ? 'Expand \u25b8' : 'Collapse \u25be';
       cbtn.setAttribute('aria-expanded', c ? 'false' : 'true');
       try {
