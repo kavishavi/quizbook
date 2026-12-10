@@ -206,10 +206,11 @@
       '</div>' +
       '<div class="post-text">' + esc(qz.blurb) + '</div>';
     post.innerHTML = headHtml;
+    var ifr = null;
     if (isCurrent && qz.live) {
       var wrap = document.createElement('div');
       wrap.className = 'gamewrap';
-      var ifr = document.createElement('iframe');
+      ifr = document.createElement('iframe');
       ifr.src = qz.play;
       ifr.title = qz.name;
       ifr.style.height = (qz.h || 840) + 'px';
@@ -267,7 +268,7 @@
     var wasCollapsed = false;
     try { wasCollapsed = !!JSON.parse(localStorage.getItem('qb_collapsed') || '{}')[qz.id]; } catch (e) {}
     setCollapsed(wasCollapsed);
-    return { post: post, toggle: toggle, box: box, setCollapsed: setCollapsed, count: rc };
+    return { post: post, frame: ifr, toggle: toggle, box: box, setCollapsed: setCollapsed, count: rc };
   }
 
   var posts = [];
@@ -279,9 +280,80 @@
       var puzzleNo = qz.live ? qz.num(viewDs) : null;
       var ui = buildPost(qz, puzzleNo);
       feed.appendChild(ui.post);
-      posts.push({ qz: qz, ui: ui, puzzle: puzzleNo });
-      postsById[qz.id] = { qz: qz, ui: ui, puzzle: puzzleNo };
+      var p = { qz: qz, ui: ui, puzzle: puzzleNo };
+      posts.push(p);
+      postsById[qz.id] = p;
+      if (ui.frame) watchPinnedResult(p);
     });
+  }
+  /* The games highlight this device's own result in their pinned feed. Use
+     that rendered row (not a display name or device token on its own) to
+     dedupe today's expanded card. Archived cards have no game frame. */
+  function pinnedOwnRows(p) {
+    if (!p.ui.frame || p.ui.post.classList.contains('collapsed')) return [];
+    try {
+      var d = p.ui.frame.contentDocument;
+      var list = d && d.querySelector('#qbFeedBox #qbFeedList');
+      if (!list || !list.getClientRects().length) return [];
+      return Array.prototype.filter.call(list.children, function (r) {
+        return r.style.backgroundColor === 'rgb(240, 247, 238)' && r.getClientRects().length;
+      });
+    } catch (e) { return []; }
+  }
+  function duplicateRow(p, pin) {
+    var left = pin.children[0], right = pin.children[1];
+    if (!left || !right || left.children.length !== 2 || right.children.length !== 2) return null;
+    var matches = p.rows.filter(function (row) {
+      return left.children[0].textContent === row.name + ' (you)' &&
+        left.children[1].textContent === (row.grid || '') &&
+        right.children[0].textContent === row.result + ' \u00b7 #' + p.puzzle &&
+        right.children[1].textContent === new Date(row.created_at).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+    });
+    return matches.length === 1 ? matches[0] : null;
+  }
+  function showComments(p) {
+    if (!p.rows) return;
+    var hidden = pinnedOwnRows(p).map(function (pin) { return duplicateRow(p, pin); })
+      .filter(function (row) { return !!row; });
+    var rows = p.rows.filter(function (row) { return hidden.indexOf(row) === -1; });
+    var ui = p.ui;
+    if (p.renderedRows === p.rows && p.renderedCount === rows.length &&
+        rows.every(function (row, i) { return row === p.renderedVisible[i]; })) return;
+    p.renderedRows = p.rows; p.renderedCount = rows.length; p.renderedVisible = rows;
+    ui.toggle.dataset.n = rows.length; ui.count.textContent = 'Results (' + rows.length + ')';
+    ui.toggle.textContent = (ui.box.classList.contains('open') ? 'Hide results' : 'Results') + ' (' + rows.length + ')';
+    ui.box.innerHTML = '';
+    if (!rows.length) {
+      var em = document.createElement('div');
+      em.className = 'empty';
+      em.textContent = hidden.length ? 'No other scores yet for this puzzle.' :
+        'No scores yet for this puzzle - finish the quiz above and yours posts here automatically.';
+      ui.box.appendChild(em);
+      return;
+    }
+    rows.forEach(function (row) { ui.box.appendChild(commentEl(row)); });
+  }
+  function watchPinnedResult(p) {
+    var observer, pending = false;
+    function update() {
+      if (pending) return;
+      pending = true;
+      requestAnimationFrame(function () { pending = false; showComments(p); });
+    }
+    function watchFrame() {
+      if (observer) observer.disconnect();
+      try {
+        var d = p.ui.frame.contentDocument;
+        if (d && d.body) {
+          observer = new MutationObserver(update);
+          observer.observe(d.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'style', 'hidden'] });
+        }
+      } catch (e) {}
+      update();
+    }
+    p.ui.frame.addEventListener('load', watchFrame);
+    watchFrame();
+    new MutationObserver(update).observe(p.ui.post, { attributes: true, attributeFilter: ['class', 'style'] });
   }
   /* Refresh comments only: rebuilding the post would reload the game iframe mid-play.
      Comments are exactly the results for this post's puzzle. */
@@ -295,29 +367,12 @@
         return;
       }
       fetch(SUPA_URL + '/rest/v1/results?quiz=eq.' + encodeURIComponent(qz.id) +
-            '&puzzle=eq.' + p.puzzle + '&order=created_at.asc&select=name,result,grid,created_at,device_token',
+            '&puzzle=eq.' + p.puzzle + '&order=created_at.asc&select=name,result,grid,created_at',
             { cache: 'no-store', headers: { 'apikey': SUPA_KEY, 'Authorization': 'Bearer ' + SUPA_KEY } })
         .then(function (r) { return r.ok ? r.json() : []; })
-        .then(function (rows) {
-          /* The viewer's own result is already pinned in the game above ("THIS
-             PUZZLE ON QUIZBOOK"); don't list it again here. Same qb_token the
-             games use (shared localStorage on this origin). */
-          var myTok = null; try { myTok = localStorage.getItem('qb_token'); } catch (e) {}
-          if (myTok) rows = rows.filter(function (row) { return row.device_token !== myTok; });
-          ui.toggle.dataset.n = rows.length; ui.count.textContent = 'Results (' + rows.length + ')';
-          if (!ui.box.classList.contains('open')) ui.toggle.textContent = 'Results (' + rows.length + ')';
-          else ui.toggle.textContent = 'Hide results (' + rows.length + ')';
-          ui.box.innerHTML = '';
-          if (!rows.length) {
-            var em = document.createElement('div');
-            em.className = 'empty';
-            em.textContent = 'No scores yet for this puzzle - finish the quiz above and yours posts here automatically.';
-            ui.box.appendChild(em);
-            return;
-          }
-          rows.forEach(function (row) { ui.box.appendChild(commentEl(row)); });
-        })
+        .then(function (rows) { p.rows = rows; showComments(p); })
         .catch(function () {
+          p.rows = null;
           ui.toggle.dataset.n = 0; ui.count.textContent = 'Results (' + 0 + ')';
           ui.toggle.textContent = 'Results (0)';
           ui.box.innerHTML = '<div class="empty">Could not load scores.</div>';
