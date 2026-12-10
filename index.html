@@ -295,10 +295,15 @@
         return;
       }
       fetch(SUPA_URL + '/rest/v1/results?quiz=eq.' + encodeURIComponent(qz.id) +
-            '&puzzle=eq.' + p.puzzle + '&order=created_at.asc&select=name,result,grid,created_at',
+            '&puzzle=eq.' + p.puzzle + '&order=created_at.asc&select=name,result,grid,created_at,device_token',
             { cache: 'no-store', headers: { 'apikey': SUPA_KEY, 'Authorization': 'Bearer ' + SUPA_KEY } })
         .then(function (r) { return r.ok ? r.json() : []; })
         .then(function (rows) {
+          /* The viewer's own result is already pinned in the game above ("THIS
+             PUZZLE ON QUIZBOOK"); don't list it again here. Same qb_token the
+             games use (shared localStorage on this origin). */
+          var myTok = null; try { myTok = localStorage.getItem('qb_token'); } catch (e) {}
+          if (myTok) rows = rows.filter(function (row) { return row.device_token !== myTok; });
           ui.toggle.dataset.n = rows.length; ui.count.textContent = 'Results (' + rows.length + ')';
           if (!ui.box.classList.contains('open')) ui.toggle.textContent = 'Results (' + rows.length + ')';
           else ui.toggle.textContent = 'Hide results (' + rows.length + ')';
