@@ -337,6 +337,8 @@
     if (!document.hidden) refreshComments();
   });
   if (location.hash && document.getElementById(location.hash.slice(1))) {
+    var hp = location.hash.indexOf('#post-') === 0 ? postsById[location.hash.slice(6)] : null;
+    if (hp) hp.ui.setCollapsed(false);
     setTimeout(function () {
       var el = document.getElementById(location.hash.slice(1));
       if (el) el.scrollIntoView({ block: 'start' });
