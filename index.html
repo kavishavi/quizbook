@@ -336,6 +336,13 @@
   document.addEventListener('visibilitychange', function () {
     if (!document.hidden) refreshComments();
   });
+  /* A restored frozen tab (bfcache) or a shared #post- link opened in an already-open
+     Quizbook tab does not reload the page: refetch so stale counts refresh. */
+  window.addEventListener('pageshow', function (e) { if (e.persisted) refreshComments(); });
+  window.addEventListener('hashchange', function () {
+    refreshComments();
+    if (location.hash) goTo(location.hash);
+  });
   if (location.hash && document.getElementById(location.hash.slice(1))) {
     var hp = location.hash.indexOf('#post-') === 0 ? postsById[location.hash.slice(6)] : null;
     if (hp) hp.ui.setCollapsed(false);
