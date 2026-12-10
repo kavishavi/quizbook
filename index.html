@@ -289,22 +289,35 @@
   /* The games highlight this device's own result in their pinned feed. Use
      that rendered row (not a display name or device token on its own) to
      dedupe today's expanded card. Archived cards have no game frame. */
-  function pinnedOwnRows(p) {
+  function savedWordMatrixResult(p) {
+    if (p.qz.id !== 'word-matrix' || !isCurrent) return null;
+    try {
+      var day = localStorage.getItem('wm3_day');
+      if (day !== viewDs) return null;
+      var saved = JSON.parse(localStorage.getItem('qb_post_wm_' + day) || 'null');
+      return saved && saved.id != null ? String(saved.id) : null;
+    } catch (e) { return null; }
+  }
+  function pinnedOwnRows(p, savedId) {
     if (!p.ui.frame || p.ui.post.classList.contains('collapsed')) return [];
     try {
       var d = p.ui.frame.contentDocument;
       var list = d && d.querySelector('#qbFeedBox #qbFeedList');
       if (!list || !list.getClientRects().length) return [];
       return Array.prototype.filter.call(list.children, function (r) {
-        return r.style.backgroundColor === 'rgb(240, 247, 238)' && r.getClientRects().length;
+        return (savedId !== null || r.style.backgroundColor === 'rgb(240, 247, 238)') && r.getClientRects().length;
       });
     } catch (e) { return []; }
   }
-  function duplicateRow(p, pin) {
+  function duplicateRow(p, pin, savedId) {
     var left = pin.children[0], right = pin.children[1];
     if (!left || !right || left.children.length !== 2 || right.children.length !== 2) return null;
     var matches = p.rows.filter(function (row) {
-      return left.children[0].textContent === row.name + ' (you)' &&
+      var label = left.children[0].textContent;
+      var marked = pin.style.backgroundColor === 'rgb(240, 247, 238)' && label === row.name + ' (you)';
+      // A saved post can belong to this browser even after its device token changes.
+      var savedMatch = savedId !== null && String(row.id) === savedId && label === row.name;
+      return (marked || savedMatch) &&
         left.children[1].textContent === (row.grid || '') &&
         right.children[0].textContent === row.result + ' \u00b7 #' + p.puzzle &&
         right.children[1].textContent === new Date(row.created_at).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
@@ -313,7 +326,8 @@
   }
   function showComments(p) {
     if (!p.rows) return;
-    var hidden = pinnedOwnRows(p).map(function (pin) { return duplicateRow(p, pin); })
+    var savedId = savedWordMatrixResult(p);
+    var hidden = pinnedOwnRows(p, savedId).map(function (pin) { return duplicateRow(p, pin, savedId); })
       .filter(function (row) { return !!row; });
     var rows = p.rows.filter(function (row) { return hidden.indexOf(row) === -1; });
     var ui = p.ui;
@@ -367,7 +381,8 @@
         return;
       }
       fetch(SUPA_URL + '/rest/v1/results?quiz=eq.' + encodeURIComponent(qz.id) +
-            '&puzzle=eq.' + p.puzzle + '&order=created_at.asc&select=name,result,grid,created_at',
+            '&puzzle=eq.' + p.puzzle + '&order=created_at.asc&select=name,result,grid,created_at' +
+            (isCurrent && qz.id === 'word-matrix' ? ',id' : ''),
             { cache: 'no-store', headers: { 'apikey': SUPA_KEY, 'Authorization': 'Bearer ' + SUPA_KEY } })
         .then(function (r) { return r.ok ? r.json() : []; })
         .then(function (rows) { p.rows = rows; showComments(p); })
