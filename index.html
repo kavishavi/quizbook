@@ -356,10 +356,13 @@
   if (location.hash && document.getElementById(location.hash.slice(1))) {
     var hp = location.hash.indexOf('#post-') === 0 ? postsById[location.hash.slice(6)] : null;
     if (hp) hp.ui.setCollapsed(false);
-    setTimeout(function () {
+    var scrollToHash = function () {
       var el = document.getElementById(location.hash.slice(1));
       if (el) el.scrollIntoView({ block: 'start' });
-    }, 300);
+    };
+    setTimeout(scrollToHash, 300);
+    /* Results panes above the target grow once scores load: land again after they settle. */
+    setTimeout(scrollToHash, 1600);
   }
 })();
 </script>
