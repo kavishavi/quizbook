@@ -25,6 +25,9 @@
   .qbtoggle { display:inline-flex; border:1px solid var(--line); border-radius:999px; background:#fff; padding:3px; gap:2px; }
   .qbtoggle button { border:0; background:transparent; color:var(--muted); font-weight:700; font-size:14px; font-family:inherit; padding:7px 20px; border-radius:999px; cursor:pointer; }
   .qbtoggle button.on { background:var(--accent); color:#fff; }
+  .qbsub { display:flex; flex-wrap:wrap; gap:6px; margin:0 0 12px; }
+  .qbsub button { border:1px solid var(--line); background:#fff; color:var(--muted); font-weight:600; font-size:13px; font-family:inherit; padding:6px 12px; border-radius:999px; cursor:pointer; }
+  .qbsub button.on { background:var(--accent); border-color:var(--accent); color:#fff; }
   .post { background:#fff; border:1px solid var(--line); border-radius:12px; margin-bottom:16px; box-shadow:0 1px 3px rgba(15,23,42,.08); overflow:hidden; scroll-margin-top:80px; }
   .post-head { display:flex; align-items:center; gap:10px; padding:12px 14px 8px; }
   .avatar { width:40px; height:40px; border-radius:50%; background:var(--accent); color:#fff; font-weight:700; font-size:18px; display:flex; align-items:center; justify-content:center; flex:none; }
@@ -225,18 +228,55 @@
     tgl.appendChild(b);
   });
   quizbar.appendChild(tgl);
+  var qbsub = document.createElement('div');
+  qbsub.className = 'qbsub';
+  quizbar.parentNode.insertBefore(qbsub, quizbar.nextSibling);
   var view = 'puzzles';
+  var sel = {};
+  QUIZZES.forEach(function (qz) { if (!sel[qz.kind]) sel[qz.kind] = qz.id; });
   (function () {
     var h = (location.hash || '').indexOf('#post-') === 0 ? location.hash.slice(6) : '';
     var saved = null; try { saved = localStorage.getItem('qb_view'); } catch (e) {}
     QUIZZES.forEach(function (qz) { if (qz.id === h) saved = qz.kind; });
     if (saved === 'quizzes' || saved === 'puzzles') view = saved;
+    try {
+      ['puzzles', 'quizzes'].forEach(function (k) {
+        var s = localStorage.getItem('qb_sel_' + k);
+        if (s && QUIZZES.some(function (qz) { return qz.kind === k && qz.id === s; })) sel[k] = s;
+      });
+    } catch (e) {}
+    QUIZZES.forEach(function (qz) { if (qz.id === h) sel[qz.kind] = qz.id; });
   })();
+  function buildSub() {
+    qbsub.innerHTML = '';
+    QUIZZES.filter(function (qz) { return qz.kind === view; }).forEach(function (qz) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = qz.name.replace(/^Daily /, '');
+      b.className = qz.id === sel[view] ? 'on' : '';
+      b.onclick = function () { selectGame(qz.id); };
+      qbsub.appendChild(b);
+    });
+  }
+  function applyView() {
+    (posts || []).forEach(function (p) { p.ui.post.style.display = (p.qz.kind === view && p.qz.id === sel[view]) ? '' : 'none'; });
+  }
+  function selectGame(id) {
+    var p = postsById[id];
+    if (!p) return;
+    sel[p.qz.kind] = id;
+    try { localStorage.setItem('qb_sel_' + p.qz.kind, id); } catch (e) {}
+    setView(p.qz.kind);
+    if (history.replaceState) history.replaceState(null, '', '#post-' + id);
+    var el = document.getElementById('post-' + id);
+    if (el) el.scrollIntoView({ block: 'start' });
+  }
   function setView(k) {
     view = k;
     try { localStorage.setItem('qb_view', k); } catch (e) {}
     Object.keys(tglBtns).forEach(function (n) { tglBtns[n].className = n === k ? 'on' : ''; });
-    (posts || []).forEach(function (p) { p.ui.post.style.display = p.qz.kind === k ? '' : 'none'; });
+    buildSub();
+    applyView();
   }
 
   function commentEl(row) {
@@ -438,8 +478,11 @@
 
   function goTo(hash) {
     if (hash.indexOf('#post-') === 0 && postsById[hash.slice(6)]) {
-      setView(postsById[hash.slice(6)].qz.kind);
-      postsById[hash.slice(6)].ui.setCollapsed(false);
+      var gp = postsById[hash.slice(6)];
+      sel[gp.qz.kind] = gp.qz.id;
+      try { localStorage.setItem('qb_sel_' + gp.qz.kind, gp.qz.id); } catch (e) {}
+      setView(gp.qz.kind);
+      gp.ui.setCollapsed(false);
     }
     var el = document.getElementById(hash.slice(1));
     if (el) el.scrollIntoView({ block: 'start' });
