@@ -75,6 +75,17 @@
   @media (max-width:480px) {
     .gamewrap iframe { height:820px; }
   }
+  .archive-tools { display:flex; gap:8px; flex-wrap:wrap; align-items:center; padding:8px 12px; border-top:1px solid var(--line); flex:none; }
+  .archive-tools button, .archive-tools a { border:1px solid var(--line); background:#fff; border-radius:999px; padding:5px 10px; color:var(--accent); font:600 13px system-ui; cursor:pointer; text-decoration:none; }
+  .archive-tools p { width:100%; margin:0; color:var(--muted); font-size:12px; }
+  .post.collapsed .archive-tools { display:none; }
+  @media (max-width:640px) { .post.archive-post:not(.collapsed) .gamewrap { height:66dvh; } }
+  .archive-dialog { max-width:calc(100% - 64px); width:340px; border:1px solid var(--line); border-radius:14px; padding:18px; color:var(--ink); }
+  .archive-dialog::backdrop { background:#0007; }
+  .archive-dialog h2 { margin:0 0 12px; font-size:18px; }
+  .archive-dialog input, .archive-dialog button { font:inherit; padding:6px; }
+  .archive-dialog form { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+  .archive-dialog p { font-size:13px; color:var(--muted); }
 </style>
 </head>
 <body>
@@ -95,6 +106,7 @@
 <script>
 (function () {
   'use strict';
+  if (new URLSearchParams(location.search).has('replay')) return;
   var SUPA_URL = 'https://ecsntqmhuhrlpmmfhpri.supabase.co';
   var SUPA_KEY = 'sb_publishable_BE-5hN_mSXtjtiSOJi7b4A_UOlwJAsK';
   function pd(ds) { var p = ds.split('-'); return new Date(+p[0], +p[1] - 1, +p[2]); }
@@ -133,15 +145,64 @@
   var qs = new URLSearchParams(location.search);
   var off = Math.max(0, parseInt(qs.get('off') || '0', 10) || 0);
   var todayDs = localDateStr(new Date());
-  var viewDs = shiftDate(todayDs, -off);
-  var isCurrent = off === 0;
+  function validDate(s) { return /^\d{4}-\d{2}-\d{2}$/.test(s || '') && localDateStr(pd(s)) === s; }
+  var dateParam = qs.get('date');
+  var viewDs = validDate(dateParam) && dateParam <= todayDs ? dateParam : shiftDate(todayDs, -off);
+  var isCurrent = viewDs === todayDs;
+  function dateLink(ds, id) {
+    return './' + (ds === todayDs ? '' : '?date=' + ds) + (id ? '#post-' + id : '');
+  }
+  var FIRST_ARCHIVE = {
+    'hinglish-wordle':'2022-03-30', 'word-matrix':'2026-11-14', 'kavita-quiz':'2026-11-08',
+    'ai-quiz':'2026-11-10', 'metallurgy-quiz':'2026-11-21', 'hindi-matrix-3':'2026-06-01', 'hindi-matrix-4':'2026-06-01'
+  };
+  var quizDates = {};
+  function availableDates(qz) {
+    if (!QUIZ_IDS[qz.id]) return Promise.resolve(null);
+    if (!quizDates[qz.id]) quizDates[qz.id] = fetch(new URL('questions.json', qz.play)).then(function (r) {
+      if (!r.ok) throw new Error('calendar'); return r.json();
+    }).then(function (bank) {
+      return new Set((bank.days || []).filter(function (day) { return (day.questions || []).length; }).map(function (day) { return day.date; }));
+    }).catch(function (e) { delete quizDates[qz.id]; throw e; });
+    return quizDates[qz.id];
+  }
+  function pastDays(qz) {
+    var dialog = document.createElement('dialog');
+    dialog.className = 'archive-dialog';
+    dialog.innerHTML = '<h2>Past days</h2><form><label for="qb-past-date">Puzzle date</label><input id="qb-past-date" type="date" required><button>Play</button><button type="button">Cancel</button></form><p>Replay only. Today’s score and streak won’t change.</p><p role="status"></p>';
+    var field = dialog.querySelector('input');
+    field.min = FIRST_ARCHIVE[qz.id]; field.max = shiftDate(todayDs, -1);
+    field.value = isCurrent ? field.max : viewDs;
+    var message = dialog.querySelector('[role=status]');
+    var play = dialog.querySelector('button');
+    dialog.querySelector('button[type=button]').onclick = function () { dialog.close(); };
+    dialog.addEventListener('close', function () { dialog.remove(); });
+    dialog.querySelector('form').onsubmit = function (event) {
+      event.preventDefault();
+      var ds = field.value;
+      if (!validDate(ds) || ds < field.min || ds > field.max) { message.textContent = 'There is no puzzle on that date.'; return; }
+      play.disabled = true; message.textContent = 'Checking this date…';
+      availableDates(qz).then(function (dates) {
+        if (!dialog.open) return;
+        if (dates && !dates.has(ds)) { message.textContent = 'There is no puzzle on that date.'; play.disabled = false; return; }
+        location.href = dateLink(ds, qz.id);
+      }).catch(function () { message.textContent = 'Could not check this date. Try again.'; play.disabled = false; });
+    };
+    document.body.appendChild(dialog); dialog.showModal();
+  }
+  function archiveSource(qz) {
+    if (qz.id === 'hinglish-wordle' || qz.id === 'word-matrix') {
+      var url = new URL(qz.play); url.searchParams.set('date', viewDs); return url.href;
+    }
+    return './?' + new URLSearchParams({replay:qz.id,date:viewDs});
+  }
   var vd = pd(viewDs);
   document.getElementById('dayLabel').textContent =
     isCurrent ? 'Today (' + vd.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) + ')'
               : vd.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
-  document.getElementById('prevDay').href = '?off=' + (off + 1);
+  document.getElementById('prevDay').href = dateLink(shiftDate(viewDs,-1), (location.hash.indexOf('#post-') === 0 ? location.hash.slice(6) : ''));
   var nextA = document.getElementById('nextDay');
-  if (isCurrent) { nextA.style.visibility = 'hidden'; } else { nextA.href = off === 1 ? './' : '?off=' + (off - 1); }
+  if (isCurrent) { nextA.style.visibility = 'hidden'; } else { nextA.href = dateLink(shiftDate(viewDs,1), (location.hash.indexOf('#post-') === 0 ? location.hash.slice(6) : '')); }
   function esc(s) { var el = document.createElement('span'); el.textContent = s; return el.innerHTML; }
   function initial(name) { return esc((name || '?').trim().charAt(0).toUpperCase() || '?'); }
 
@@ -192,7 +253,7 @@
 
   function buildPost(qz, puzzleNo) {
     var post = document.createElement('section');
-    post.className = 'post';
+    post.className = isCurrent ? 'post' : 'post archive-post';
     post.id = 'post-' + qz.id;
     var when = qz.live
       ? (isCurrent ? 'Today\u2019s quiz \u00b7 #' + puzzleNo
@@ -206,29 +267,34 @@
       '</div>' +
       '<div class="post-text">' + esc(qz.blurb) + '</div>';
     post.innerHTML = headHtml;
-    var ifr = null;
-    if (isCurrent && qz.live) {
-      var wrap = document.createElement('div');
-      wrap.className = 'gamewrap';
-      ifr = document.createElement('iframe');
-      // The hub owns the results list. Hide only the embedded copy, not the post controls.
-      ifr.addEventListener('load', function () { useHubResults(ifr, qz.id); });
-      ifr.src = qz.play;
-      ifr.title = qz.name;
-      ifr.style.height = (qz.h || 840) + 'px';
-      ifr.setAttribute('loading', 'lazy');
-      wrap.appendChild(ifr);
-      post.appendChild(wrap);
-    } else if (isCurrent && !qz.live) {
-      var soon = document.createElement('div');
-      soon.className = 'soon-note';
-      soon.textContent = 'Coming soon to Quizbook - you will play it right here.';
-      post.appendChild(soon);
-    } else {
-      var back = document.createElement('div');
-      back.className = 'post-text';
-      back.innerHTML = 'This puzzle has passed. <a href="./" style="color:var(--accent);font-weight:600;">Play today\u2019s quiz</a>';
-      post.appendChild(back);
+    if (qz.live) {
+      var tools = document.createElement('div'); tools.className = 'archive-tools';
+      var past = document.createElement('button'); past.type = 'button'; past.textContent = 'Past days';
+      past.onclick = function () { pastDays(qz); }; tools.appendChild(past);
+      if (!isCurrent) {
+        var current = document.createElement('a'); current.href = dateLink(todayDs, qz.id); current.textContent = 'Play today'; tools.appendChild(current);
+        var note = document.createElement('p'); note.textContent = 'Replay only. Your score won’t be posted.'; tools.appendChild(note);
+      }
+      post.appendChild(tools);
+      function addGame() {
+        var wrap = document.createElement('div'); wrap.className = 'gamewrap';
+        var frame = document.createElement('iframe');
+        frame.addEventListener('load', function () { useHubResults(frame, qz.id); });
+        frame.src = isCurrent ? qz.play : archiveSource(qz);
+        frame.title = qz.name;
+        frame.style.height = (qz.h || 840) + 'px';
+        frame.setAttribute('loading', 'lazy'); wrap.appendChild(frame);
+        post.insertBefore(wrap, tools.nextSibling);
+      }
+      if (isCurrent) addGame();
+      else if (viewDs < FIRST_ARCHIVE[qz.id]) {
+        var unavailable = document.createElement('p'); unavailable.textContent = 'There was no puzzle on this date.'; tools.appendChild(unavailable);
+      } else availableDates(qz).then(function (dates) {
+        if (!dates || dates.has(viewDs)) addGame();
+        else { var unavailable = document.createElement('p'); unavailable.textContent = 'There was no puzzle on this date.'; tools.appendChild(unavailable); }
+      }).catch(function () {
+        var unavailable = document.createElement('p'); unavailable.textContent = 'Could not load the puzzle. Refresh to try again.'; tools.appendChild(unavailable);
+      });
     }
     var toggle = document.createElement('button');
     toggle.type = 'button';
@@ -337,7 +403,7 @@
     if (!rows.length) {
       var em = document.createElement('div');
       em.className = 'empty';
-      em.textContent = 'No scores yet for this puzzle - finish the quiz above and yours posts here automatically.';
+      em.textContent = isCurrent ? 'No scores yet for this puzzle - finish the quiz above and yours posts here automatically.' : 'No scores were posted for this puzzle.';
       ui.box.appendChild(em);
       return;
     }
@@ -348,7 +414,7 @@
   function refreshComments() {
     posts.forEach(function (p) {
       var qz = p.qz, ui = p.ui;
-      if (!qz.live) {
+      if (!qz.live || (!isCurrent && viewDs < FIRST_ARCHIVE[qz.id])) {
         ui.toggle.dataset.n = 0; ui.count.textContent = 'Results (' + 0 + ')';
         ui.toggle.textContent = 'Results (0)';
         ui.box.innerHTML = '<div class="empty">Scores will appear here once this quiz joins Quizbook.</div>';
@@ -368,7 +434,6 @@
   }
 
   function goTo(hash) {
-    if (!isCurrent) { location.href = './' + hash; return; }
     if (hash.indexOf('#post-') === 0 && postsById[hash.slice(6)]) {
       setView(postsById[hash.slice(6)].qz.kind);
       postsById[hash.slice(6)].ui.setCollapsed(false);
@@ -379,7 +444,7 @@
   /* Embedded quizzes never navigate their frame: they message this page,
      which moves within Quizbook instead. */
   window.addEventListener('message', function (e) {
-    if (e.origin !== 'https://kavishavi.github.io') return;
+    if (e.origin !== location.origin) return;
     var m = e.data;
     if (!m || m.qb !== 1) return;
     if (m.nav === 'quizzes') { goTo('#quizbar'); }
@@ -390,7 +455,7 @@
     else if (m.nav === 'results' && m.id && postsById[m.id]) {
       refreshComments();
       var p = postsById[m.id];
-      if (isCurrent && !p.ui.box.classList.contains('open')) p.ui.toggle.click();
+      if (!p.ui.box.classList.contains('open')) p.ui.toggle.click();
       goTo('#post-' + m.id);
     }
   });
@@ -421,6 +486,77 @@
     setTimeout(scrollToHash, 1600);
     setTimeout(scrollToHash, 4000);
   }
+})();
+</script>
+<script>
+(function () {
+  var request = new URLSearchParams(location.search), game = request.get('replay');
+  if (!game) return;
+  var paths = {'kavita-quiz':'kavita-quiz','ai-quiz':'ai-quiz','metallurgy-quiz':'metallurgy-quiz','hindi-matrix-3':'hindimatrix','hindi-matrix-4':'hindimatrix'};
+  var date = request.get('date'), now = new Date();
+  var today = [now.getFullYear(), String(now.getMonth()+1).padStart(2,'0'), String(now.getDate()).padStart(2,'0')].join('-');
+  var hm = game === 'hindi-matrix-3' || game === 'hindi-matrix-4';
+  function fail() { document.getElementById('feed').textContent = 'Could not load this replay. Refresh to try again.'; }
+  if (!Object.prototype.hasOwnProperty.call(paths,game) || !/^\d{4}-\d{2}-\d{2}$/.test(date || '') || date >= today) { fail(); return; }
+  if (hm && date < '2026-06-01') { fail(); return; }
+  var calendarDate = new Date(date + 'T12:00:00');
+  if (!Number.isFinite(+calendarDate) || calendarDate.getDate() !== +date.slice(-2) || calendarDate.getMonth()+1 !== +date.slice(5,7)) { fail(); return; }
+  var base = new URL('/' + paths[game] + '/', location.origin);
+  if (hm) history.replaceState(null, '', location.pathname + '?' + request + '&q=' + game.slice(-1));
+  function replaySetup(game, date, hm) {
+    var prefix = 'qb_replay:' + game + ':' + date + ':';
+    var proto = Storage.prototype, local = window.localStorage;
+    ['getItem','setItem','removeItem'].forEach(function (method) {
+      var native = proto[method];
+      proto[method] = function (key) {
+        var args = Array.prototype.slice.call(arguments);
+        if (this === local && args.length) args[0] = prefix + key;
+        return native.apply(this,args);
+      };
+    });
+    // Do not allow a replay's reset control to clear daily or other replay state.
+    var clear = proto.clear;
+    proto.clear = function () {
+      if (this !== local) return clear.call(this);
+      var keys = [];
+      for (var i = 0; i < this.length; i++) { var key = this.key(i); if (key && key.indexOf(prefix) === 0) keys.push(key.slice(prefix.length)); }
+      keys.forEach(function (key) { local.removeItem(key); });
+    };
+    // Hindi Matrix's immutable daily engine chooses both the grid and its
+    // displayed number from the current day. Give this replay iframe its own day.
+    if (hm) {
+      var Clock = window.Date, day = date.split('-').map(Number);
+      var ReplayDate = function () {
+        var args = Array.prototype.slice.call(arguments), clock = new Clock();
+        if (!args.length) args = [day[0],day[1]-1,day[2],clock.getHours(),clock.getMinutes(),clock.getSeconds(),clock.getMilliseconds()];
+        var dt = Reflect.construct(Clock,args);
+        return new.target ? dt : dt.toString();
+      };
+      ReplayDate.prototype = Clock.prototype;
+      Object.setPrototypeOf(ReplayDate, Clock);
+      window.Date = ReplayDate;
+    }
+    document.addEventListener('click',function (ev) {
+      var a = ev.target && ev.target.closest && ev.target.closest('a[href]');
+      if (!a) return;
+      if ((a.getAttribute('href') || '').startsWith('#')) return;
+      // Keep in-game navigation within this replay; source links may use new tabs.
+      if (!hm && a.target === '_blank' && /^https?:$/.test(a.protocol)) return;
+      ev.preventDefault();
+    },true);
+  }
+  fetch(base).then(function (r) { if (!r.ok) throw new Error('Game unavailable'); return r.text(); }).then(function (html) {
+    var parsed = new DOMParser().parseFromString(html,'text/html');
+    if (!parsed.head || !parsed.body) throw new Error('Page unavailable');
+    parsed.querySelectorAll('base,script[data-goatcounter],script[src*="analytics.js"],script[src*="quizbook.js"]').forEach(function (s) { s.remove(); });
+    var baseEl = parsed.createElement('base'); baseEl.href = base.href;
+    var script = parsed.createElement('script'); script.textContent = '(' + replaySetup.toString() + ')(' + [game,date,hm].map(JSON.stringify).join(',') + ');';
+    var style = parsed.createElement('style');
+    style.textContent = '#qbFeedBox,#qbLine,a.all-quizzes,a[href*="/quizzes/"][style*="position:fixed"]{display:none!important}' +
+      (hm ? '#rowShare,#btnShare{display:none!important}' : '.quiz-container{margin:0 auto!important;padding:28px 4px 4px!important;border:0!important;box-shadow:none!important}.stats-dashboard-container,.header-section{display:none!important}.progress-navigation{gap:10px!important;margin:0 0 4px!important}.dot{width:26px!important;height:26px!important}.questions-container{padding:0!important}.question-box{padding:6px!important}.question-text{font-size:1rem!important;line-height:1.35!important;margin:4px 0 8px!important}.options-list{gap:6px!important}.option{padding:7px 10px!important}.submit-button{height:38px!important;margin-top:6px!important}.quiz-nav-buttons{margin-top:6px!important}.nav-btn{height:32px!important}#kvHelpBtn{top:4px!important;left:4px!important}');
+    parsed.head.prepend(baseEl,script); parsed.head.appendChild(style);
+    document.open(); document.write('<!doctype html>' + parsed.documentElement.outerHTML); document.close();
+  }).catch(fail);
 })();
 </script>
 </body>
