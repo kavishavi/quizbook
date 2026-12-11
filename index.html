@@ -128,6 +128,9 @@
     { id: 'metallurgy-quiz', name: 'Daily Metallurgy Quiz', play: 'https://kavishavi.github.io/metallurgy-quiz/',
       blurb: 'A daily quiz on metals and materials.', live: true, h: 820,
       num: function (ds) { return Math.round((pd(ds) - pd('2026-11-21')) / 864e5) + 1; } },
+    { id: 'history-quiz', name: 'Daily Indian History Quiz', play: 'https://kavishavi.github.io/history-quiz/',
+      blurb: 'A daily quiz on Indian history, ancient to contemporary.', live: true, h: 820,
+      num: function (ds) { return Math.round((pd(ds) - pd('2026-12-11')) / 864e5) + 1; } },
     /* Hindi word-formation games (kavishavi/hindimatrix).
        Both grid sizes share one numbering: days since 2024-12-01, as the game shows. */
     { id: 'hindi-matrix-3', name: '3x3 \u0939\u093f\u0928\u094d\u0926\u0940 \u0936\u092c\u094d\u0926 \u0930\u091a\u0928\u093e', play: 'https://kavishavi.github.io/hindimatrix/?q=3',
@@ -154,7 +157,7 @@
   }
   var FIRST_ARCHIVE = {
     'hinglish-wordle':'2022-03-30', 'word-matrix':'2026-11-14', 'kavita-quiz':'2026-11-08',
-    'ai-quiz':'2026-11-10', 'metallurgy-quiz':'2026-11-21', 'hindi-matrix-3':'2026-06-01', 'hindi-matrix-4':'2026-06-01'
+    'ai-quiz':'2026-11-10', 'metallurgy-quiz':'2026-11-21', 'history-quiz':'2026-12-11', 'hindi-matrix-3':'2026-06-01', 'hindi-matrix-4':'2026-06-01'
   };
   var quizDates = {};
   function availableDates(qz) {
@@ -207,7 +210,7 @@
   function initial(name) { return esc((name || '?').trim().charAt(0).toUpperCase() || '?'); }
 
   /* Quizzes / Puzzles toggle: one set of posts is shown at a time. */
-  var QUIZ_IDS = { 'kavita-quiz': 1, 'ai-quiz': 1, 'metallurgy-quiz': 1 };
+  var QUIZ_IDS = { 'kavita-quiz': 1, 'ai-quiz': 1, 'metallurgy-quiz': 1, 'history-quiz': 1 };
   QUIZZES.forEach(function (qz) { qz.kind = QUIZ_IDS[qz.id] ? 'quizzes' : 'puzzles'; });
   var quizbar = document.getElementById('quizbar');
   var tgl = document.createElement('div');
@@ -492,7 +495,7 @@
 (function () {
   var request = new URLSearchParams(location.search), game = request.get('replay');
   if (!game) return;
-  var paths = {'kavita-quiz':'kavita-quiz','ai-quiz':'ai-quiz','metallurgy-quiz':'metallurgy-quiz','hindi-matrix-3':'hindimatrix','hindi-matrix-4':'hindimatrix'};
+  var paths = {'kavita-quiz':'kavita-quiz','ai-quiz':'ai-quiz','metallurgy-quiz':'metallurgy-quiz','history-quiz':'history-quiz','hindi-matrix-3':'hindimatrix','hindi-matrix-4':'hindimatrix'};
   var date = request.get('date'), now = new Date();
   var today = [now.getFullYear(), String(now.getMonth()+1).padStart(2,'0'), String(now.getDate()).padStart(2,'0')].join('-');
   var hm = game === 'hindi-matrix-3' || game === 'hindi-matrix-4';
