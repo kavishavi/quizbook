@@ -83,6 +83,10 @@
   .archive-tools p { width:100%; margin:0; color:var(--muted); font-size:12px; }
   .post.collapsed .archive-tools { display:none; }
   @media (max-width:640px) { .post.archive-post:not(.collapsed) .gamewrap { height:66dvh; } }
+  /* Wordle has a six-row board AND a keyboard. Let the page scroll instead of clipping its frame. */
+  #post-hinglish-wordle:not(.collapsed) { max-height:none; }
+  #post-hinglish-wordle:not(.collapsed) .gamewrap { flex:0 0 auto; height:560px; }
+  #post-hinglish-wordle .archive-tools .wordle-hint { width:auto; align-self:center; }
   .archive-dialog { max-width:calc(100% - 64px); width:340px; border:1px solid var(--line); border-radius:14px; padding:18px; color:var(--ink); }
   .archive-dialog::backdrop { background:#0007; }
   .archive-dialog h2 { margin:0 0 12px; font-size:18px; }
@@ -318,6 +322,11 @@
       var tools = document.createElement('div'); tools.className = 'archive-tools';
       var past = document.createElement('button'); past.type = 'button'; past.textContent = 'Past days';
       past.onclick = function () { pastDays(qz); }; tools.appendChild(past);
+      if (qz.id === 'hinglish-wordle') {
+        var hint = document.createElement('p'); hint.className = 'wordle-hint';
+        hint.textContent = 'Tap the letters, or click the board and type.';
+        tools.appendChild(hint);
+      }
       if (!isCurrent) {
         var current = document.createElement('a'); current.href = dateLink(todayDs, qz.id); current.textContent = 'Play today'; tools.appendChild(current);
         var note = document.createElement('p'); note.textContent = 'Replay only. Your score won’t be posted.'; tools.appendChild(note);
@@ -430,6 +439,21 @@
             appObserver = new MutationObserver(hideWordleFeed);
             appObserver.observe(root, { childList: true, subtree: true });
           }
+        }
+        if (root && !root.querySelector('#qbWordleGameLayout')) {
+          var layout = d.createElement('style'); layout.id = 'qbWordleGameLayout';
+          layout.textContent = '#game{height:calc(100% - var(--header-height) - 24px)}';
+          root.appendChild(layout);
+        }
+        var help = root && root.querySelector('game-modal game-help');
+        if (help && help.shadowRoot && !help.shadowRoot.querySelector('.qb-wordle-start')) {
+          var start = d.createElement('button'); start.type = 'button';
+          start.className = 'qb-wordle-start'; start.textContent = 'Start playing';
+          start.style.cssText = 'display:block;margin:0 0 12px;border:0;border-radius:8px;padding:10px 16px;background:#376535;color:white;font:700 14px system-ui;cursor:pointer;min-height:44px';
+          var intro = help.shadowRoot.querySelector('section') || help.shadowRoot;
+          intro.prepend(start);
+          // The composed button click reaches the game's own modal close handler.
+          start.addEventListener('click', function () { frame.contentWindow.focus(); });
         }
         var stats = root && root.querySelector('game-stats');
         if (stats && stats.shadowRoot) hideFeed(stats.shadowRoot);
