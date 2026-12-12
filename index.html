@@ -471,7 +471,20 @@
       hideWordleFeed();
     }
   }
+  function uniqueResults(rows) {
+    // This list is for one game and one puzzle. Suppress identical reposts from
+    // the same device; never merge matching scores from unrelated devices.
+    var seen = new Set();
+    return rows.filter(function (row) {
+      if (!row.device_token) return true;
+      var key = JSON.stringify([row.device_token, row.name, row.result, row.grid]);
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+  }
   function showComments(ui, rows) {
+    rows = uniqueResults(rows);
     ui.toggle.dataset.n = rows.length; ui.count.textContent = 'Results (' + rows.length + ')';
     ui.toggle.textContent = (ui.box.classList.contains('open') ? 'Hide results' : 'Results') + ' (' + rows.length + ')';
     ui.box.innerHTML = '';
@@ -496,7 +509,7 @@
         return;
       }
       fetch(SUPA_URL + '/rest/v1/results?quiz=eq.' + encodeURIComponent(qz.id) +
-            '&puzzle=eq.' + p.puzzle + '&order=created_at.asc&select=name,result,grid,created_at',
+            '&puzzle=eq.' + p.puzzle + '&order=created_at.asc&select=name,result,grid,created_at,device_token',
             { cache: 'no-store', headers: { 'apikey': SUPA_KEY, 'Authorization': 'Bearer ' + SUPA_KEY } })
         .then(function (r) { return r.ok ? r.json() : []; })
         .then(function (rows) { showComments(ui, rows); })
