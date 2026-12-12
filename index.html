@@ -134,8 +134,8 @@
     { id: 'history-quiz', name: 'Daily Indian History Quiz', play: 'https://kavishavi.github.io/history-quiz/',
       blurb: 'A daily quiz on Indian history, ancient to contemporary.', live: true, h: 820,
       num: function (ds) { return Math.round((pd(ds) - pd('2026-12-11')) / 864e5) + 1; } },
-    { id: 'gulzar-quiz', name: 'Daily Gulzar Quiz', play: 'https://kavishavi.github.io/gulzar-quiz/',
-      blurb: 'A daily quiz on Gulzar, in Hindi.', live: true, h: 820,
+    { id: 'gulzar-quiz', name: 'दैनिक गुलज़ार क्विज़', play: 'https://kavishavi.github.io/gulzar-quiz/',
+      blurb: 'गुलज़ार के गीतों, नज़्मों, फ़िल्मों और ज़िंदगी पर रोज़ छह सवाल।', live: true, h: 820,
       num: function (ds) { return Math.round((pd(ds) - pd('2026-12-13')) / 864e5) + 1; } },
     /* Hindi word-formation games (kavishavi/hindimatrix).
        Both grid sizes share one numbering: days since 2024-12-01, as the game shows. */
@@ -301,7 +301,8 @@
     var post = document.createElement('section');
     post.className = isCurrent ? 'post' : 'post archive-post';
     post.id = 'post-' + qz.id;
-    var when = qz.live
+    var beforeGulzar = qz.id === 'gulzar-quiz' && viewDs < FIRST_ARCHIVE[qz.id];
+    var when = beforeGulzar ? 'पहली क्विज़ 13 दिसंबर से' : qz.live
       ? (isCurrent ? 'Today\u2019s quiz \u00b7 #' + puzzleNo
                    : 'Puzzle #' + puzzleNo + ' \u00b7 ' + vd.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }))
       : (isCurrent ? 'Today\u2019s quiz' : 'Quiz for ' + vd.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }));
@@ -332,7 +333,11 @@
         frame.setAttribute('loading', 'lazy'); wrap.appendChild(frame);
         post.insertBefore(wrap, tools.nextSibling);
       }
-      if (isCurrent) addGame();
+      if (isCurrent && beforeGulzar) {
+        var starts = document.createElement('p'); starts.className = 'soon-note';
+        starts.textContent = 'क्विज़ #1 आपके स्थानीय समय के अनुसार 13 दिसंबर की आधी रात को खुलेगी।';
+        post.appendChild(starts);
+      } else if (isCurrent) addGame();
       else if (viewDs < FIRST_ARCHIVE[qz.id]) {
         var unavailable = document.createElement('p'); unavailable.textContent = 'There was no puzzle on this date.'; tools.appendChild(unavailable);
       } else availableDates(qz).then(function (dates) {
@@ -460,7 +465,7 @@
   function refreshComments() {
     posts.forEach(function (p) {
       var qz = p.qz, ui = p.ui;
-      if (!qz.live || (!isCurrent && viewDs < FIRST_ARCHIVE[qz.id])) {
+      if (!qz.live || ((!isCurrent || qz.id === 'gulzar-quiz') && viewDs < FIRST_ARCHIVE[qz.id])) {
         ui.toggle.dataset.n = 0; ui.count.textContent = 'Results (' + 0 + ')';
         ui.toggle.textContent = 'Results (0)';
         ui.box.innerHTML = '<div class="empty">Scores will appear here once this quiz joins Quizbook.</div>';
