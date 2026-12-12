@@ -162,6 +162,16 @@
   var dateParam = qs.get('date');
   var viewDs = validDate(dateParam) && dateParam <= todayDs ? dateParam : shiftDate(todayDs, -off);
   var isCurrent = viewDs === todayDs;
+  var rollingDay = false;
+  function syncLocalDay() {
+    if (!rollingDay && localDateStr(new Date()) !== todayDs) {
+      rollingDay = true;
+      // Stop showing old result rows while today's card and iframe reload together.
+      document.getElementById('feed').style.visibility = 'hidden';
+      location.reload();
+    }
+    return !rollingDay;
+  }
   function dateLink(ds, id) {
     return './' + (ds === todayDs ? '' : '?date=' + ds) + (id ? '#post-' + id : '');
   }
@@ -335,7 +345,9 @@
       function addGame() {
         var wrap = document.createElement('div'); wrap.className = 'gamewrap';
         var frame = document.createElement('iframe');
-        frame.addEventListener('load', function () { useHubResults(frame, qz.id); });
+        frame.addEventListener('load', function () {
+          if (syncLocalDay()) useHubResults(frame, qz.id);
+        });
         frame.src = isCurrent ? qz.play : archiveSource(qz);
         frame.title = qz.name;
         frame.style.height = (qz.h || 840) + 'px';
@@ -422,7 +434,7 @@
       if (root.querySelector('#qbHubResultsOnly')) return;
       var style = d.createElement('style');
       style.id = 'qbHubResultsOnly';
-      style.textContent = '#qbFeedBox{display:none!important}';
+      style.textContent = '#qbFeedBox,#arcNote a,#practiceBanner a{display:none!important}';
       root.appendChild(style);
     }
     hideFeed(d.head);
@@ -442,7 +454,7 @@
         }
         if (root && !root.querySelector('#qbWordleGameLayout')) {
           var layout = d.createElement('style'); layout.id = 'qbWordleGameLayout';
-          layout.textContent = '#game{height:calc(100% - var(--header-height) - 24px)}';
+          layout.textContent = '#game{height:calc(100% - var(--header-height) - 24px)}#arcNote a{display:none!important}';
           root.appendChild(layout);
         }
         var help = root && root.querySelector('game-modal game-help');
@@ -500,6 +512,7 @@
   /* Refresh comments only: rebuilding the post would reload the game iframe mid-play.
      Comments are exactly the results for this post's puzzle. */
   function refreshComments() {
+    if (!syncLocalDay()) return;
     posts.forEach(function (p) {
       var qz = p.qz, ui = p.ui;
       if (!qz.live || ((!isCurrent || qz.id === 'gulzar-quiz') && viewDs < FIRST_ARCHIVE[qz.id])) {
@@ -512,7 +525,7 @@
             '&puzzle=eq.' + p.puzzle + '&order=created_at.asc&select=name,result,grid,created_at,device_token',
             { cache: 'no-store', headers: { 'apikey': SUPA_KEY, 'Authorization': 'Bearer ' + SUPA_KEY } })
         .then(function (r) { return r.ok ? r.json() : []; })
-        .then(function (rows) { showComments(ui, rows); })
+        .then(function (rows) { if (syncLocalDay()) showComments(ui, rows); })
         .catch(function () {
           ui.toggle.dataset.n = 0; ui.count.textContent = 'Results (' + 0 + ')';
           ui.toggle.textContent = 'Results (0)';
@@ -555,6 +568,8 @@
   setView(view);
   refreshComments();
   setInterval(refreshComments, 60000);
+  setInterval(syncLocalDay, 1000);
+  window.addEventListener('focus', syncLocalDay);
   document.addEventListener('visibilitychange', function () {
     if (!document.hidden) refreshComments();
   });
