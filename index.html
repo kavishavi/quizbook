@@ -54,6 +54,10 @@
   .bubble .cscore { font-weight:700; font-size:13px; color:var(--accent); white-space:nowrap; }
   .bubble pre { margin:6px 0 0; font-size:15px; line-height:1.3; white-space:pre-wrap; word-break:break-all; }
   .bubble .cmeta { color:var(--muted); font-size:11px; margin-top:4px; }
+  .result-like { display:inline-flex; align-items:center; gap:5px; min-height:32px; margin-top:6px; padding:3px 9px; border:1px solid var(--line); border-radius:999px; background:#fff; color:var(--ink); font:600 12px system-ui; cursor:pointer; }
+  .result-like[aria-pressed="true"] { background:#e9f4e8; color:#285425; border-color:#8bb888; }
+  .result-like:disabled { opacity:.55; cursor:default; }
+  .like-status { font-size:12px; color:#8a3022; margin-left:6px; }
   .empty { color:var(--muted); font-size:13px; padding:4px 0; }
   .note { color:var(--muted); font-size:12px; text-align:center; margin:4px 0 16px; }
   footer { text-align:center; color:var(--muted); font-size:12px; padding:0 16px 8px; }
@@ -296,7 +300,19 @@
     applyView();
   }
 
-  function commentEl(row) {
+  var likeVoter = null;
+  try {
+    likeVoter = localStorage.getItem('qb_like_voter');
+    if (!likeVoter) { likeVoter = crypto.randomUUID(); localStorage.setItem('qb_like_voter', likeVoter); }
+  } catch (e) { likeVoter = null; }
+  function likeRpc(name, params) {
+    return fetch(SUPA_URL + '/rest/v1/rpc/' + name, {
+      method:'POST', cache:'no-store',
+      headers:{'apikey':SUPA_KEY,'Authorization':'Bearer ' + SUPA_KEY,'Content-Type':'application/json'},
+      body:JSON.stringify(params)
+    }).then(function (r) { if (!r.ok) throw Error('Likes unavailable'); return r.json(); });
+  }
+  function commentEl(row, reaction) {
     var c = document.createElement('div');
     c.className = 'comment';
     var grid = esc(row.grid || '');
@@ -308,6 +324,25 @@
         (grid ? '<pre>' + grid + '</pre>' : '') +
         '<div class="cmeta">' + new Date(row.created_at).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }) + '</div>' +
       '</div>';
+    if (reaction && row.id) {
+      var btn = document.createElement('button'); btn.type = 'button'; btn.className = 'result-like';
+      var status = document.createElement('span'); status.className = 'like-status'; status.setAttribute('role','status');
+      function draw() {
+        btn.setAttribute('aria-pressed', String(!!reaction.liked));
+        btn.setAttribute('aria-label', (reaction.liked ? 'Unlike result' : 'Like result') + ', ' + Number(reaction.like_count || 0) + ' likes');
+        btn.textContent = (reaction.liked ? '♥ Liked' : '♡ Like') + ' · ' + Number(reaction.like_count || 0);
+      }
+      draw(); btn.disabled = !likeVoter;
+      if (!likeVoter) btn.title = 'Enable browser storage to like results.';
+      btn.onclick = function () {
+        btn.disabled = true; status.textContent = '';
+        likeRpc('quizbook_set_like',{p_result:row.id,p_voter:likeVoter,p_liked:!reaction.liked})
+          .then(function (res) { if (!res[0]) throw Error('No reaction returned'); reaction = res[0]; draw(); })
+          .catch(function () { status.textContent = 'Could not save. Try again.'; })
+          .finally(function () { btn.disabled = false; });
+      };
+      c.querySelector('.bubble').append(btn,status);
+    }
     return c;
   }
 
@@ -495,7 +530,7 @@
       return true;
     });
   }
-  function showComments(ui, rows) {
+  function showComments(ui, rows, reactions) {
     rows = uniqueResults(rows);
     ui.toggle.dataset.n = rows.length; ui.count.textContent = 'Results (' + rows.length + ')';
     ui.toggle.textContent = (ui.box.classList.contains('open') ? 'Hide results' : 'Results') + ' (' + rows.length + ')';
@@ -507,7 +542,7 @@
       ui.box.appendChild(em);
       return;
     }
-    rows.forEach(function (row) { ui.box.appendChild(commentEl(row)); });
+    rows.forEach(function (row) { ui.box.appendChild(commentEl(row, reactions && (reactions.get(row.id) || {like_count:0,liked:false}))); });
   }
   /* Refresh comments only: rebuilding the post would reload the game iframe mid-play.
      Comments are exactly the results for this post's puzzle. */
@@ -522,10 +557,19 @@
         return;
       }
       fetch(SUPA_URL + '/rest/v1/results?quiz=eq.' + encodeURIComponent(qz.id) +
-            '&puzzle=eq.' + p.puzzle + '&order=created_at.asc&select=name,result,grid,created_at,device_token',
+            '&puzzle=eq.' + p.puzzle + '&order=created_at.asc,id.asc&select=id,name,result,grid,created_at,device_token',
             { cache: 'no-store', headers: { 'apikey': SUPA_KEY, 'Authorization': 'Bearer ' + SUPA_KEY } })
         .then(function (r) { return r.ok ? r.json() : []; })
-        .then(function (rows) { if (syncLocalDay()) showComments(ui, rows); })
+        .then(function (rows) {
+          var ids = uniqueResults(rows).map(function (row) { return row.id; }).filter(Boolean);
+          if (!ids.length) { if (syncLocalDay()) showComments(ui, rows); return; }
+          var batches = [];
+          for (var n = 0; n < ids.length; n += 500) batches.push(likeRpc('quizbook_likes',{p_ids:ids.slice(n,n+500),p_voter:likeVoter}));
+          return Promise.all(batches).then(function (groups) {
+            var reactions = new Map(groups.flat().map(function (x) { return [x.result_id,x]; }));
+            if (syncLocalDay()) showComments(ui, rows, reactions);
+          }).catch(function () { if (syncLocalDay()) showComments(ui, rows); });
+        })
         .catch(function () {
           ui.toggle.dataset.n = 0; ui.count.textContent = 'Results (' + 0 + ')';
           ui.toggle.textContent = 'Results (0)';
