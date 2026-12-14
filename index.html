@@ -92,6 +92,9 @@
   #post-hinglish-wordle:not(.collapsed) .gamewrap { flex:0 0 auto; height:560px; }
   #post-hinglish-wordle .archive-tools .wordle-hint { width:auto; align-self:center; }
   @media (max-width:640px) { #post-word-matrix-4:not(.collapsed) .gamewrap { height:610px; } }
+  @media (max-width:640px) {
+    #post-word-matrix:not(.collapsed) .gamewrap, #post-hindi-matrix-3:not(.collapsed) .gamewrap, #post-hindi-matrix-4:not(.collapsed) .gamewrap { height:610px; }
+  }
   .archive-dialog { max-width:calc(100% - 64px); width:340px; border:1px solid var(--line); border-radius:14px; padding:18px; color:var(--ink); }
   .archive-dialog::backdrop { background:#0007; }
   .archive-dialog h2 { margin:0 0 12px; font-size:18px; }
@@ -105,6 +108,109 @@
   <h1>Quizbook</h1>
   <p>A learning network - play here, and scores post as comments automatically. Only a display name and score are shown.</p>
 </header>
+<script>
+/* Quizbook-only extra-word lists. The games continue to own answers, moves and scores. */
+(function () {
+  'use strict';
+  var english = "aah aal aas aba abo abs aby ace act add ado ads adz aff aft aga age ago aha aid ail aim ain air ais ait ala alb ale all alp als alt ama ami amp amu ana and ane ani ant any ape apt arb arc are arf ark arm ars art ash ask asp ass ate att auk ava ave avo awa awe awl awn axe aye ays azo baa bad bag bah bal bam ban bap bar bas bat bay bed bee beg bel ben bet bey bib bid big bin bio bis bit biz boa bob bod bog boo bop bos bot bow box boy bra bro brr bub bud bug bum bun bur bus but buy bye bys cab cad cam can cap car cat caw cay cee cel cep chi cis cob cod cog col con coo cop cor cos cot cow cox coy coz cry cub cud cue cum cup cur cut cwm dab dad dag dah dak dal dam dap daw day deb dee del den dev dew dex dey dib did die dig dim din dip dis dit doc doe dog dol dom don dor dos dot dow dry dub dud due dug dui dun duo dup dye ear eat eau ebb ecu edh eel eff efs eft egg ego eke eld elf elk ell elm els eme emf ems emu end eng ens eon era ere erg ern err ers ess eta eth eve ewe eye fad fag fan far fas fat fax fay fed fee feh fem fen fer fet feu few fey fez fib fid fie fig fil fin fir fit fix fiz flu fly fob foe fog foh fon fop for fou fox foy fro fry fub fud fug fun fur gab gad gae gag gal gam gan gap gar gas gat gay ged gee gel gem gen get gey ghi gib gid gie gig gin gip git gnu goa gob god goo gor got gox goy gul gum gun gut guv guy gym gyp had hae hag hah haj ham hao hap has hat haw hay heh hem hen hep her hes het hew hex hey hic hid hie him hin hip his hit hmm hob hod hoe hog hon hop hot how hoy hub hue hug huh hum hun hup hut hyp ice ich ick icy ids iff ifs ilk ill imp ink inn ins ion ire irk ism its ivy jab jag jam jar jaw jay jee jet jeu jew jib jig jin job joe jog jot jow joy jug jun jus jut kab kae kaf kas kat kay kea kef keg ken kep kex key khi kid kif kin kip kir kit koa kob koi kop kor kos kue lab lac lad lag lam lap lar las lat lav law lax lay lea led lee leg lei lek let leu lev lex ley lez lib lid lie lin lip lis lit lob log loo lop lot low lox lug lum luv lux lye mac mad mae mag man map mar mas mat maw max may med mel mem men met mew mho mib mid mig mil mim mir mis mix moa mob moc mod mog mol mom mon moo mop mor mos mot mow mud mug mum mun mus mut nab nae nag nah nam nan nap naw nay neb nee net new nib nil nim nip nit nix nob nod nog noh nom noo nor nos not now nth nub nun nus nut oaf oak oar oat obe obi oca odd ode ods oes off oft ohm oho ohs oil oka oke old ole oms one ons ooh oot ope ops opt ora orb orc ore ors ort ose oud our out ova owe owl own oxo oxy pac pad pah pal pam pan pap par pas pat paw pax pay pea pec ped pee peg peh pen pep per pes pet pew phi pht pia pic pie pig pin pip pis pit piu pix ply pod poh poi pol pom pop pot pow pox pro pry psi pub pud pug pul pun pup pur pus put pya pye pyx qat qua rad rag rah raj ram ran rap ras rat raw rax ray reb rec red ree ref reg rei rem rep res ret rev rex rho ria rib rid rif rig rim rin rip rob roc rod roe rom rot row rub rue rug rum run rut rya rye sab sac sad sae sag sal sap sat sau saw sax say sea sec see seg sei sel sen ser set sew sex sha she shh shy sib sic sim sin sip sir sis sit six ska ski sky sly sob sod sol son sop sos sot sou sow sox soy spa spy sri sty sub sue sum sun sup suq syn tab tad tae tag taj tam tan tao tap tar tas tat tau tav taw tax tea ted tee teg tel ten tet tew the tho thy tic tie til tin tip tis tit tod toe tog tom ton too top tor tot tow toy try tsk tub tug tui tun tup tut tux twa two tye udo ugh uke ulu umm ump uns upo ups urb urd urn use uta uts vac van var vas vat vau vav vaw vee veg vet vex via vie vig vim vis voe vow vox vug wab wad wae wag wan wap war was wat waw wax way web wed wee wen wet wha who why wig win wis wit wiz woe wog wok won woo wop wos wot wow wry wud wye wyn xis yah yak yam yap yar yaw yay yea yeh yen yep yes yet yew yid yin yip yob yod yok yom yon you yow yuk yum yup zag zap zax zed zee zek zig zin zip zit zoa zoo";
+  // Familiar dictionary words that need not be in the existing Hindi puzzle banks.
+  var hindi = 'जवान वानर सलीपर घरवाली गलत तरह महल सितंबर';
+  var dictionaries = {}, sorter = { en: new Intl.Collator('en'), hi: new Intl.Collator('hi') };
+  var labels = { en:'Extra words you made (not puzzle answers)', hi:'आपके बनाए अतिरिक्त शब्द (पहेली के उत्तर नहीं)' };
+  function norm(s, lang) {
+    var w = String(s).normalize('NFC').replace(/[\s\p{Cf}]/gu,'');
+    return lang === 'en' ? w.toLowerCase() : w;
+  }
+  window.qbMatrixExtraWords = function (w, game, date) {
+    var d = w.document;
+    if (game === 'word-matrix-4') {
+      var label = d.getElementById('foundLabel');
+      if (label) label.textContent = labels.en;
+      return;
+    }
+    if (!['word-matrix','hindi-matrix-3','hindi-matrix-4'].includes(game)) return;
+    var lang = game === 'word-matrix' ? 'en' : 'hi';
+    var board = d.getElementById('grid'), counter = d.getElementById('movesCounter');
+    if (!board || !counter) return;
+    var valid = dictionaries[lang];
+    if (!valid && lang === 'en') valid = dictionaries.en = new Set(english.split(' '));
+    if (!valid && lang === 'hi') {
+      // Reuse the vetted game vocabulary already shipped with both Hindi games.
+      var banks = w.eval('typeof wordList33 !== "undefined" && [wordList33, wordList44]');
+      if (!Array.isArray(banks)) return;
+      valid = new Set(hindi.split(' '));
+      banks.forEach(function (bank, k) {
+        var width = k + 3;
+        bank.forEach(function (tiles) {
+          for (var i = 0; i < width; i++) {
+            var word = norm(tiles.slice(i*width,(i+1)*width).join(''), 'hi');
+            if (/^[\p{Script=Devanagari}\p{M}]+$/u.test(word)) valid.add(word);
+          }
+        });
+      });
+      dictionaries.hi = valid;
+    }
+    var style = d.createElement('style');
+    style.textContent = '#qb-extra-words{max-width:600px;margin:0 auto 8px;text-align:center;color:var(--text-color,#333);font:14px/1.45 system-ui,sans-serif}#qb-extra-label{margin:0 0 5px}#qb-extra-list{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;overflow:auto;max-height:72px;list-style:none;margin:0;padding:0 2px}#qb-extra-list li{border:1px solid var(--border-color,#d3d6da);border-radius:99px;padding:2px 9px;background:var(--nav-bg,#f5f5f5);font-weight:650}';
+    d.head.appendChild(style);
+    var box = d.createElement('section'), heading = d.createElement('p'), list = d.createElement('ul');
+    box.id = 'qb-extra-words'; heading.id = 'qb-extra-label'; list.id = 'qb-extra-list';
+    box.hidden = true; box.lang = lang; box.setAttribute('aria-labelledby', heading.id);
+    heading.textContent = labels[lang]; list.setAttribute('aria-live','polite');
+    box.append(heading,list); board.after(box);
+    var previous = null, found = new Set();
+    function render() {
+      var items = Array.from(found).sort(sorter[lang].compare).map(function (word) {
+        var item = d.createElement('li'); item.textContent = lang === 'en' ? word.toUpperCase() : word; return item;
+      });
+      list.replaceChildren.apply(list,items); box.hidden = items.length === 0;
+    }
+    function update() {
+      var rows = Array.from(board.querySelectorAll('.grid-row')).map(function (r) {
+        return Array.from(r.querySelectorAll('.grid-item')).map(function(t){return t.textContent;});
+      });
+      var n = rows.length;
+      if ((lang === 'en' ? n !== 3 : n !== 3 && n !== 4) || rows.some(function (r) {return r.length !== n;})) return;
+      // Read the game engine's current solution without touching its state. Use every target,
+      // not only rows already locked. The replay iframe exposes its own solution.
+      var target = w.eval(lang === 'en' ? 'typeof puzzle === "object" && puzzle && puzzle.words' : 'typeof originalSequence !== "undefined" && originalSequence.slice()');
+      if (!Array.isArray(target) || target.length !== (lang === 'en' ? n : n*n)) return;
+      var answers = new Set(Array.from({length:n},function(_,i){return norm(lang === 'en' ? target[i] : target.slice(i*n,(i+1)*n).join(''),lang);}));
+      var key = 'qb_extra_words:v1:'+game+':'+date+':'+n+':'+Array.from(answers).join(',');
+      var words = rows.map(function(r){return norm(r.join(''),lang);});
+      var moves = Number(counter.textContent.trim());
+      if (!Number.isSafeInteger(moves) || moves < 0) return;
+      if (!previous || previous.key !== key || moves < previous.moves) {
+        found = new Set();
+        try {
+          if (previous && previous.key === key && moves < previous.moves) window.localStorage.removeItem(key);
+          else if (moves > 0) {
+            var saved = JSON.parse(window.localStorage.getItem(key) || '[]');
+            if (Array.isArray(saved)) saved.forEach(function(word){if(valid.has(word)&&!answers.has(word)) found.add(word);});
+          }
+        } catch (e) {}
+        render();
+      } else if (moves > previous.moves) {
+        var oldSize = found.size;
+        words.forEach(function(word,i) {
+          if (word !== previous.words[i] && valid.has(word) && !answers.has(word)) found.add(word);
+        });
+        if (oldSize !== found.size) {
+          try { window.localStorage.setItem(key,JSON.stringify(Array.from(found))); } catch (e) {}
+          render();
+        }
+      }
+      previous = {key:key,moves:moves,words:words};
+    }
+    var observer = new w.MutationObserver(update);
+    observer.observe(board,{childList:true,subtree:true,characterData:true});
+    observer.observe(counter,{childList:true,subtree:true,characterData:true});
+    update();
+    return function(){observer.disconnect(); box.remove(); style.remove();};
+  };
+})();
+</script>
+
 <main>
   <div class="daynav">
     <a id="prevDay" href="#">&larr; Previous puzzle</a>
@@ -477,6 +583,7 @@
       root.appendChild(style);
     }
     hideFeed(d.head);
+    if (window.qbMatrixExtraWords) frame.qbResultsCleanup = window.qbMatrixExtraWords(frame.contentWindow, gameId, viewDs);
     if (gameId === 'hinglish-wordle') {
       // Wordle opens and replaces its stats UI inside nested open shadow roots.
       var appObserver, documentObserver, watchedApp;
