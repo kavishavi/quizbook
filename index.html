@@ -130,6 +130,9 @@
     { id: 'word-matrix', name: '3x3 Word Matrix', play: 'https://kavishavi.github.io/wordmatrix/',
       blurb: 'Swap letters to find the three hidden three-letter words.', live: true, h: 660,
       num: function (ds) { return Math.round((pd(ds) - pd('2026-11-14')) / 864e5) + 1; } },
+    { id: 'word-matrix-4', name: '4x4 Word Matrix', play: 'https://kavishavi.github.io/wordmatrix4/',
+      blurb: 'Swap letters to find the four hidden four-letter words.', live: true, h: 700,
+      num: function (ds) { return Math.round((pd(ds) - pd('2026-12-14')) / 864e5) + 1; } },
     { id: 'kavita-quiz', name: '\u0926\u0948\u0928\u093f\u0915 \u0915\u0935\u093f\u0924\u093e \u0915\u094d\u0935\u093f\u091c\u093c', play: 'https://kavishavi.github.io/kavita-quiz/',
       blurb: '\u0906\u091c \u0915\u0940 \u0915\u0935\u093f\u0924\u093e \u092a\u0930 \u0930\u094b\u091c\u093c \u0915\u093e \u0915\u094d\u0935\u093f\u091c\u093c\u0964', live: true, h: 820,
       num: function (ds) { return Math.round((pd(ds) - pd('2026-11-08')) / 864e5) + 1; } },
@@ -180,7 +183,7 @@
     return './' + (ds === todayDs ? '' : '?date=' + ds) + (id ? '#post-' + id : '');
   }
   var FIRST_ARCHIVE = {
-    'hinglish-wordle':'2022-03-30', 'word-matrix':'2026-11-14', 'kavita-quiz':'2026-11-08',
+    'hinglish-wordle':'2022-03-30', 'word-matrix':'2026-11-14', 'word-matrix-4':'2026-12-14', 'kavita-quiz':'2026-11-08',
     'ai-quiz':'2026-11-10', 'metallurgy-quiz':'2026-11-21', 'history-quiz':'2026-12-11', 'gulzar-quiz':'2026-12-13', 'hindi-matrix-3':'2026-06-01', 'hindi-matrix-4':'2026-06-01'
   };
   var quizDates = {};
@@ -218,7 +221,7 @@
     document.body.appendChild(dialog); dialog.showModal();
   }
   function archiveSource(qz) {
-    if (qz.id === 'hinglish-wordle' || qz.id === 'word-matrix') {
+    if (qz.id === 'hinglish-wordle' || qz.id === 'word-matrix' || qz.id === 'word-matrix-4') {
       var url = new URL(qz.play); url.searchParams.set('date', viewDs); return url.href;
     }
     return './?' + new URLSearchParams({replay:qz.id,date:viewDs});
