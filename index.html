@@ -254,6 +254,9 @@
     { id: 'metallurgy-quiz', name: 'Daily Metallurgy Quiz', play: 'https://kavishavi.github.io/metallurgy-quiz/',
       blurb: 'A daily quiz on metals and materials.', live: true, h: 820,
       num: function (ds) { return Math.round((pd(ds) - pd('2026-11-21')) / 864e5) + 1; } },
+    { id: 'mixed-quiz', name: 'Daily Mixed Quiz', play: 'https://kavishavi.github.io/mixed-quiz/',
+      blurb: 'Six mixed-topic questions, from easy to hardest.', live: true, h: 820,
+      num: function (ds) { return Math.round((pd(ds) - pd('2026-12-16')) / 864e5) + 1; } },
     { id: 'history-quiz', name: 'Daily Indian History Quiz', play: 'https://kavishavi.github.io/history-quiz/',
       blurb: 'A daily quiz on Indian history, ancient to contemporary.', live: true, h: 820,
       num: function (ds) { return Math.round((pd(ds) - pd('2026-12-11')) / 864e5) + 1; } },
@@ -296,7 +299,7 @@
   }
   var FIRST_ARCHIVE = {
     'hinglish-wordle':'2022-03-30', 'word-matrix':'2026-11-14', 'word-matrix-4':'2026-12-14', 'kavita-quiz':'2026-11-08',
-    'ai-quiz':'2026-11-10', 'metallurgy-quiz':'2026-11-21', 'history-quiz':'2026-12-11', 'gulzar-quiz':'2026-12-13', 'hindi-matrix-3':'2026-06-01', 'hindi-matrix-4':'2026-06-01'
+    'ai-quiz':'2026-11-10', 'metallurgy-quiz':'2026-11-21', 'mixed-quiz':'2026-12-16', 'history-quiz':'2026-12-11', 'gulzar-quiz':'2026-12-13', 'hindi-matrix-3':'2026-06-01', 'hindi-matrix-4':'2026-06-01'
   };
   var quizDates = {};
   function availableDates(qz) {
@@ -349,7 +352,7 @@
   function initial(name) { return esc((name || '?').trim().charAt(0).toUpperCase() || '?'); }
 
   /* Quizzes / Puzzles toggle: one set of posts is shown at a time. */
-  var QUIZ_IDS = { 'kavita-quiz': 1, 'ai-quiz': 1, 'metallurgy-quiz': 1, 'history-quiz': 1, 'gulzar-quiz': 1 };
+  var QUIZ_IDS = { 'kavita-quiz': 1, 'ai-quiz': 1, 'metallurgy-quiz': 1, 'mixed-quiz': 1, 'history-quiz': 1, 'gulzar-quiz': 1 };
   QUIZZES.forEach(function (qz) { qz.kind = QUIZ_IDS[qz.id] ? 'quizzes' : 'puzzles'; });
   var quizbar = document.getElementById('quizbar');
   var tgl = document.createElement('div');
@@ -567,6 +570,7 @@
     var feed = document.getElementById('feed');
     feed.innerHTML = '';
     QUIZZES.forEach(function (qz) {
+      if (qz.id === 'mixed-quiz' && viewDs < FIRST_ARCHIVE[qz.id]) return;
       var puzzleNo = qz.live ? qz.num(viewDs) : null;
       var ui = buildPost(qz, puzzleNo);
       feed.appendChild(ui.post);
@@ -758,7 +762,7 @@
 (function () {
   var request = new URLSearchParams(location.search), game = request.get('replay');
   if (!game) return;
-  var paths = {'kavita-quiz':'kavita-quiz','ai-quiz':'ai-quiz','metallurgy-quiz':'metallurgy-quiz','history-quiz':'history-quiz','gulzar-quiz':'gulzar-quiz','hindi-matrix-3':'hindimatrix','hindi-matrix-4':'hindimatrix'};
+  var paths = {'kavita-quiz':'kavita-quiz','ai-quiz':'ai-quiz','metallurgy-quiz':'metallurgy-quiz','mixed-quiz':'mixed-quiz','history-quiz':'history-quiz','gulzar-quiz':'gulzar-quiz','hindi-matrix-3':'hindimatrix','hindi-matrix-4':'hindimatrix'};
   var date = request.get('date'), now = new Date();
   var today = [now.getFullYear(), String(now.getMonth()+1).padStart(2,'0'), String(now.getDate()).padStart(2,'0')].join('-');
   var hm = game === 'hindi-matrix-3' || game === 'hindi-matrix-4';
