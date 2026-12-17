@@ -3,8 +3,10 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Quizbook - Learning Network</title>
-<meta name="description" content="Quizbook: a learning network. Play today's quiz right here; scores post as comments automatically when players finish.">
+<title>Qwizbook - Learning Network</title>
+<meta property="og:title" content="Qwizbook - Learning Network">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22100%22%20height%3D%22100%22%20viewBox%3D%220%200%20100%20100%22%3E%3Crect%20x%3D%227%22%20y%3D%227%22%20width%3D%2286%22%20height%3D%2286%22%20rx%3D%2220%22%20fill%3D%22%23294c31%22%2F%3E%3Cpath%20d%3D%22M29%2030h9a8%208%200%200%201%208%208v9a8%208%200%200%201-8%208h-9a8%208%200%200%201-8-8v-9a8%208%200%200%201%208-8ZM39%2049l10%2014%22%20fill%3D%22none%22%20stroke%3D%22%23e9f3e7%22%20stroke-width%3D%226.7%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%3Cpath%20d%3D%22M57%2034v22a8%208%200%200%200%208%208h7a8%208%200%200%200%208-8v-6a8%208%200%200%200-8-8h-7a8%208%200%200%200-8%208%22%20fill%3D%22none%22%20stroke%3D%22%2399c798%22%20stroke-width%3D%226.7%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%3C%2Fsvg%3E">
+<meta name="description" content="Qwizbook: a learning network. Play today's quiz right here; scores post as comments automatically when players finish.">
 <!-- GoatCounter: privacy-friendly aggregate analytics (no cookies, no personal data) -->
 <script data-goatcounter="https://kavishavi.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 <style>
@@ -13,6 +15,8 @@
   body { margin:0; background:var(--bg); color:var(--ink); font:16px -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif; }
   header { background:#fff; border-bottom:1px solid var(--line); padding:14px 16px; text-align:center; position:sticky; top:0; z-index:10; }
   header h1 { margin:0; font-size:22px; letter-spacing:.3px; }
+  .qwizbrand { display:flex; align-items:center; justify-content:center; }
+  .qwizbrand svg { height:34px; width:auto; max-width:100%; display:block; }
   header p { margin:2px 0 0; color:var(--muted); font-size:12px; }
   main { max-width:620px; margin:0 auto; padding:16px 12px 32px; }
   .daynav { display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; }
@@ -105,11 +109,11 @@
 </head>
 <body>
 <header>
-  <h1>Quizbook</h1>
+  <h1 class="qwizbrand" aria-label="Qwizbook"><svg xmlns="http://www.w3.org/2000/svg" width="772" height="144" viewBox="0 0 772 144" aria-hidden="true" focusable="false"><g transform="translate(0 0) scale(1.42)"><rect x="7" y="7" width="86" height="86" rx="20" fill="#294c31"/><path d="M29 30h9a8 8 0 0 1 8 8v9a8 8 0 0 1-8 8h-9a8 8 0 0 1-8-8v-9a8 8 0 0 1 8-8ZM39 49l10 14" fill="none" stroke="#e9f3e7" stroke-width="6.7" stroke-linecap="round" stroke-linejoin="round"/><path d="M57 34v22a8 8 0 0 0 8 8h7a8 8 0 0 0 8-8v-6a8 8 0 0 0-8-8h-7a8 8 0 0 0-8 8" fill="none" stroke="#99c798" stroke-width="6.7" stroke-linecap="round" stroke-linejoin="round"/></g><g fill="#1a1a2e" transform="translate(160 111) scale(0.122 -0.122)"><path transform="translate(0 0)" d="M577 -240Q517 -240 461.0 -216.0Q405 -192 367.0 -140.5Q329 -89 322 -5Q188 17 121.5 114.0Q55 211 55 359Q55 470 92.5 552.0Q130 634 205.5 679.5Q281 725 395 725Q503 725 578.5 679.5Q654 634 693.0 551.5Q732 469 732 358Q732 219 669.5 124.0Q607 29 489 1Q489 -120 523.0 -175.0Q557 -230 633 -230H649V-240ZM394 0Q483 0 523.5 85.0Q564 170 564 358Q564 546 524.0 630.5Q484 715 395 715Q305 715 264.0 630.5Q223 546 223 358Q223 170 263.5 85.0Q304 0 394 0Z"/><path transform="translate(770.607 0)" d="M58 473Q48 505 34.0 515.5Q20 526 0 526H-3V536H290V526H264Q234 526 219.0 517.5Q204 509 204 484Q204 476 206.5 464.0Q209 452 212 441L262 268Q270 242 280.0 205.5Q290 169 300.0 134.0Q310 99 316 76H318Q323 93 326.5 106.0Q330 119 334 134L445 531H509L607 236Q619 201 631.0 161.5Q643 122 653 86H656Q660 103 667.0 129.0Q674 155 682.5 184.5Q691 214 698 239L751 427Q755 440 757.5 454.5Q760 469 760 477Q760 526 694 526H660V536H857V526H840Q813 526 797.0 511.0Q781 496 767 447L641 0H547L418 396L307 0H199Z"/><path transform="translate(1610.21 0)" d="M171 626Q142 626 121.5 643.5Q101 661 101 698Q101 736 121.5 753.0Q142 770 171 770Q200 770 221.0 753.0Q242 736 242 698Q242 661 221.0 643.5Q200 626 171 626ZM17 0V10H29Q44 10 60.5 14.5Q77 19 88.5 33.0Q100 47 100 75V465Q100 492 88.0 505.0Q76 518 59.5 522.0Q43 526 29 526H17V536H252V75Q252 47 263.5 33.0Q275 19 292.0 14.5Q309 10 323 10H335V0Z"/><path transform="translate(1945.82 0)" d="M18 0V10L338 526H206Q136 526 101.5 496.5Q67 467 57 396L54 374H44L56 536H488V526L168 10H336Q413 10 447.0 40.5Q481 71 486 141L489 181H499L493 0Z"/><path transform="translate(2458.43 0)" d="M397 -10Q341 -10 302.5 25.5Q264 61 253 137H251V0H17V10H29Q44 10 60.5 14.5Q77 19 88.5 33.0Q100 47 100 75V689Q100 716 88.0 729.0Q76 742 59.5 746.0Q43 750 29 750H17V760H252V589Q252 564 252.0 517.5Q252 471 251 411H253Q264 481 303.0 514.5Q342 548 402 548Q498 548 550.0 481.5Q602 415 602 270Q602 125 550.0 57.5Q498 -10 397 -10ZM355 15Q448 15 448 284Q448 523 357 523Q252 523 252 284Q252 15 355 15Z"/><path transform="translate(3091.03 0)" d="M305 -10Q185 -10 116.0 59.5Q47 129 47 270Q47 411 113.0 480.0Q179 549 308 549Q428 549 497.0 480.0Q566 411 566 270Q566 129 499.5 59.5Q433 -10 305 -10ZM307 0Q346 0 368.5 26.0Q391 52 401.0 111.0Q411 170 411 270Q411 370 401.0 428.5Q391 487 368.0 513.0Q345 539 306 539Q268 539 245.0 513.0Q222 487 212.0 428.5Q202 370 202 270Q202 170 212.0 111.0Q222 52 245.0 26.0Q268 0 307 0Z"/><path transform="translate(3687.64 0)" d="M305 -10Q185 -10 116.0 59.5Q47 129 47 270Q47 411 113.0 480.0Q179 549 308 549Q428 549 497.0 480.0Q566 411 566 270Q566 129 499.5 59.5Q433 -10 305 -10ZM307 0Q346 0 368.5 26.0Q391 52 401.0 111.0Q411 170 411 270Q411 370 401.0 428.5Q391 487 368.0 513.0Q345 539 306 539Q268 539 245.0 513.0Q222 487 212.0 428.5Q202 370 202 270Q202 170 212.0 111.0Q222 52 245.0 26.0Q268 0 307 0Z"/><path transform="translate(4284.25 0)" d="M17 0V10H29Q44 10 60.5 14.5Q77 19 88.5 33.0Q100 47 100 75V689Q100 716 88.0 729.0Q76 742 59.5 746.0Q43 750 29 750H17V760H252V328Q252 306 252.0 283.5Q252 261 251 238L444 441Q461 458 468.0 471.5Q475 485 475 494Q475 512 447.5 519.0Q420 526 358 526V536H600V526Q578 526 559.5 520.5Q541 515 518.0 497.0Q495 479 459 441L378 356L564 79Q594 34 607.5 22.0Q621 10 634 10H636V0H622Q567 0 529.5 2.5Q492 5 466.0 13.5Q440 22 420.5 40.0Q401 58 381 89L278 251L252 224V75Q252 47 263.5 33.0Q275 19 292.0 14.5Q309 10 323 10H335V0Z"/></g></svg></h1>
   <p>A learning network - play here, and scores post as comments automatically. Only a display name and score are shown.</p>
 </header>
 <script>
-/* Quizbook-only extra-word lists. The games continue to own answers, moves and scores. */
+/* Qwizbook-only extra-word lists. The games continue to own answers, moves and scores. */
 (function () {
   'use strict';
   var english = "aah abs ace act add ado ads adz aft age ago aha aid ail aim air ale all alt amp and ant any ape apt arc are ark arm art ash ask asp ass ate ave awe awl axe aye baa bad bag bah bam ban bar bat bay bed bee beg bet bib bid big bin bio bit biz boa bob bod bog boo bop bot bow box boy bra bro brr bud bug bum bun bus but buy bye cab cad cam can cap car cat caw cay chi cis cob cod cog con coo cop cot cow cox coy cry cub cud cue cum cup cur cut dab dad dal dam day deb den dev dew did die dig dim din dip doc doe dog don dos dot dry dub dud due dug duo dye ear eat ebb eel eff egg ego eke elf elk elm emu end eon era err eta eve ewe eye fad fan far fat fax fed fee few fez fib fig fin fir fit fix flu fly fob foe fog for fox fro fry fun fur gab gag gal gap gas gay gee gel gem get gig gin git gnu goa god goo got gum gun gut guy gym had hag hah ham has hat haw hay heh hem hen her hew hex hey hic hid him hip his hit hmm hob hoe hog hon hop hot how hub hue hug huh hum hun hut ice ick icy ids ifs ilk ill imp ink inn ins ion ire irk ism its ivy jab jam jar jaw jay jet jew jig job joe jog jot joy jug jut keg ken key kid kin kit koi lab lac lad lag lam lap law lax lay led lee leg lei let lib lid lie lip lit lob log loo lop lot low lox lug luv lye mac mad mag man map mar mat maw max may med men met mew mid mil mix moa mob mod mom moo mop mow mud mug mum nab nag nah nan nap nay nee net new nib nil nip nit nix nod nog nom nor not now nth nub nun nut oaf oak oar oat odd ode off ohm oho oil old ole one ooh ops opt orb orc ore our out ova owe owl own pad pal pan pap par pat paw pay pea pec pee peg pen pep per pet pew phi pic pie pig pin pip pit pix ply pod pop pot pow pox pro pry psi pub pug pun pup pus put rad rag raj ram ran rap rat raw ray rec red ref reg rem rep res ret rev rex rho rib rid rig rim rip rob roc rod roe rom rot row rub rue rug rum run rut rye sac sad sag sap sat saw sax say sea sec see set sew sex she shh shy sic sim sin sip sir sis sit six ska ski sky sly sob sod sol son sop sos sow soy spa spy sri sty sub sue sum sun sup tab tad tag taj tan tao tap tar tau tax tea tee ten the tho thy tic tie til tin tip tis toe tom ton too top tot tow toy try tsk tub tug tut tux two ugh uke umm ump ups urn use van var vat veg vet vex via vie vim vow vox wad wag wan war was wax way web wed wee wet who why wig win wit woe wok won woo wow wry yak yam yap yay yea yeh yen yep yes yet yin yip you yow yuk yum yup zag zap zig zip zit zoo";
@@ -673,7 +677,7 @@
       if (!qz.live || ((!isCurrent || qz.id === 'gulzar-quiz') && viewDs < FIRST_ARCHIVE[qz.id])) {
         ui.toggle.dataset.n = 0; ui.count.textContent = 'Results (' + 0 + ')';
         ui.toggle.textContent = 'Results (0)';
-        ui.box.innerHTML = '<div class="empty">Scores will appear here once this quiz joins Quizbook.</div>';
+        ui.box.innerHTML = '<div class="empty">Scores will appear here once this quiz joins Qwizbook.</div>';
         return;
       }
       fetch(SUPA_URL + '/rest/v1/results?quiz=eq.' + encodeURIComponent(qz.id) +
@@ -710,7 +714,7 @@
     if (el) el.scrollIntoView({ block: 'start' });
   }
   /* Embedded quizzes never navigate their frame: they message this page,
-     which moves within Quizbook instead. */
+     which moves within Qwizbook instead. */
   window.addEventListener('message', function (e) {
     if (e.origin !== location.origin) return;
     var m = e.data;
@@ -738,7 +742,7 @@
     if (!document.hidden) refreshComments();
   });
   /* A restored frozen tab (bfcache) or a shared #post- link opened in an already-open
-     Quizbook tab does not reload the page: refetch so stale counts refresh. */
+     Qwizbook tab does not reload the page: refetch so stale counts refresh. */
   window.addEventListener('pageshow', function (e) { if (e.persisted) refreshComments(); });
   window.addEventListener('hashchange', function () {
     refreshComments();
